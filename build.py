@@ -105,9 +105,39 @@ def drawdown(px):
     return px / px.rolling(252, min_periods=60).max() - 1
 
 
+def last_quote(yf, tk):
+    """Yahoo 的最新報價：(交易所當地日期, 價格)。拿不到就回傳 None。"""
+    try:
+        md = yf.Ticker(tk).get_history_metadata()
+        t, price = md["regularMarketTime"], float(md["regularMarketPrice"])
+        if not isinstance(t, pd.Timestamp):
+            t = pd.to_datetime(t, unit="s", utc=True).tz_convert(md["exchangeTimezoneName"])
+        return t.tz_localize(None).normalize(), price
+    except Exception as e:
+        print(f"{tk} 最新報價讀取失敗：{e}")
+        return None
+
+
+def previous_closes():
+    """上一次更新時每個市場的最後日期和收盤價。"""
+    f = DATA / "latest.json"
+    if not f.exists():
+        return {}
+    return {r["m"]: (pd.Timestamp(r["date"]), float(r["close"]))
+            for r in json.loads(f.read_text()).get("markets", []) if r.get("date")}
+
+
+def fill_last(s, *candidates):
+    """台北清晨時，Yahoo 亞洲日線的最後一筆常是空值。依序用最新報價、上次紀錄補上。"""
+    for c in candidates:
+        if c and c[0] > s.index[-1] and abs(c[1] / s.iloc[-1] - 1) < JUMP:
+            s = pd.concat([s, pd.Series([c[1]], index=[c[0]])])
+    return s
+
+
 def fetch():
     import yfinance as yf
-    frames, failed = {}, []
+    frames, failed, filled, prev = {}, [], [], previous_closes()
     for m, tk, _ in MARKETS + EXTRA:
         df = None
         for attempt in range(2):
@@ -130,8 +160,14 @@ def fetch():
         if idx.tz is not None:
             idx = idx.tz_localize(None)
         s.index = idx.normalize()
+        s = s[~s.index.duplicated(keep="last")]
+        n = len(s)
+        s = fill_last(s, last_quote(yf, tk), prev.get(m))
+        if len(s) > n:
+            filled.append(m)
         frames[m] = s
         time.sleep(1)
+    print("用最新報價補上最後一天：", "、".join(NAME[m] for m in filled) or "無")
     return pd.DataFrame(frames).sort_index(), failed
 
 
