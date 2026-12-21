@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>恐懼面板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Schibsted+Grotesk:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* KB 設計系統 v1。本站色：警示紅 #e63946（2026-12-21 定），色塊上一律黑字 #0b0b0b */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0b0b,#eef5f1);--mute:light-dark(#5b615e,#9fb3a9);
+--sc:#e63946;--warnc:light-dark(#b3261e,#ff9b8f);--emk:light-dark(#00754a,#4fd39f);
+--line:light-dark(#d9dedb,#1f3a2d);--card:light-dark(#ffffff,#082018);--soft:light-dark(#f3f6f4,#0a2a1e)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.num{font-family:"Schibsted Grotesk","Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--emk)}
+.band{padding:clamp(22px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.top{background:var(--sc);color:#0b0b0b}
+.top a{color:#0b0b0b}
+.meta-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;font-size:14px;font-weight:500}
+.meta-row .sp{flex:1}
+.chip{font-size:13px;font-weight:700;padding:2px 9px;white-space:nowrap;border:1.5px solid #0b0b0b}
+.chip.ok{background:#0b0b0b;color:#fff}
+.chip.bad{background:#fff;color:#b3261e;border-color:#b3261e}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.15;margin:16px 0 10px;font-weight:900;text-wrap:balance}
+.lead{margin:0;font-size:15px;max-width:62ch}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#0b0b0b;margin-top:22px;border:1.5px solid #0b0b0b}
+.kpi div{background:var(--sc);padding:10px 12px}
+.kpi small{display:block;font-size:13px;font-weight:500}
+.kpi b{font-size:24px;white-space:nowrap}
+.kpi em{display:block;font-style:normal;font-size:13px}
+.stale{display:none;background:#b3261e;color:#fff;font-weight:700;padding:10px max(5vw,16px)}
+h2{font-size:24px;line-height:1.25;margin:0 0 6px;font-weight:900}
+.sub{color:var(--mute);margin:0 0 18px;font-size:15px}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.card{border:1.5px solid var(--ink);background:var(--card);display:flex;flex-direction:column}
+.ch{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;background:var(--soft)}
+.card.hot .ch{background:var(--sc);color:#0b0b0b}
+.name{font-weight:900;font-size:20px}
+.ch .chip{margin-left:auto}
+.cb{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px}
+.big{display:flex;align-items:baseline;gap:10px}
+.big b{font-size:44px;line-height:1;font-weight:800}
+.big span{font-size:14px;color:var(--mute)}
+.say{font-size:15px;line-height:1.7;margin:0}
+.say b{font-family:"Schibsted Grotesk","Noto Sans TC",sans-serif}
+svg.sp{width:100%;height:64px;display:block}
+.cap{font-size:13px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;font-weight:700;color:var(--mute);text-align:left;padding:6px 8px;border-bottom:1.5px solid var(--ink)}
+td{padding:8px;border-top:1px solid var(--line);vertical-align:middle}
+td:first-child{white-space:nowrap}
+td.n,th.n{text-align:right;font-family:"Schibsted Grotesk","Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{position:relative;height:10px;background:var(--soft);min-width:80px}
+.bar i{position:absolute;top:0;bottom:0;left:0;background:var(--ink);opacity:.35}
+.bar.hot i{background:var(--sc);opacity:1}
+.bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);left:33.3%}
+.tag{font-size:13px;font-weight:700;padding:1px 7px;border:1.5px solid var(--sc);color:var(--ink);white-space:nowrap}
+.tag.hot{background:var(--sc);color:#0b0b0b}
+.dim{color:var(--mute)}
+.note{border-top:1.5px solid var(--line);color:var(--mute);font-size:14px;line-height:1.75}
+.note b{color:var(--ink)}
+.note ol{padding-left:1.3em;margin:8px 0}
+.tw{overflow-x:auto}
+@media(max-width:860px){.duo{grid-template-columns:minmax(0,1fr)}.hide-s{display:none}}
+@media(max-width:480px){td,th{padding:7px 4px}table{font-size:14px}.tag{font-size:12px;padding:1px 5px}.big b{font-size:38px}}
+</style>
+</head>
+<body>
+<div class="stale" id="stale"></div>
+<header class="band top">
+<div class="wrap">
+  <div class="meta-row">
+    <span><b>恐懼面板</b></span>
+    <span class="num" id="dd">讀取中…</span>
+    <span class="sp"></span>
+    <span class="chip" id="pill">讀取中</span>
+  </div>
+  <h1 id="hl">讀取中…</h1>
+  <p class="lead">每個市場一個數字回答「從今天起 20 個交易日內，還可能再跌多深」。模型只看這個市場平常的分佈，不看現在有多恐慌：三次檢驗都證明，恐慌當下的狀態預測不了之後還會跌多少。</p>
+  <div class="kpi">
+    <div><small>壓力區市場數</small><b class="num" id="k1">—</b><em>跌幅超過一年高點 10%</em></div>
+    <div><small>台股距一年高點</small><b class="num" id="k2">—</b><em id="k2e">&nbsp;</em></div>
+    <div><small>美股距一年高點</small><b class="num" id="k3">—</b><em id="k3e">&nbsp;</em></div>
+  </div>
+</div>
+</header>
+
+<section class="band">
+<div class="wrap">
+  <h2>台股與美股</h2>
+  <p class="sub">黑線是近 120 個交易日距一年高點的跌幅，虛線是壓力區門檻 −10%。</p>
+  <div class="duo" id="duo"></div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+  <h2>16 個市場</h2>
+  <p class="sub">依距一年高點的跌幅排序。q50 是「一半機率最深會再跌超過」的幅度，q10 是「一成機率最深會再跌超過」的幅度。</p>
+  <div class="tw"><table>
+    <thead><tr><th>市場</th><th class="n hide-s">資料日</th><th class="n">距高點</th><th class="hide-s" style="width:22%"></th><th>狀態</th><th class="n">q50</th><th class="n">q10</th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table></div>
+</div>
+</section>
+
+<section class="band note">
+<div class="wrap">
+  <p><b>這一頁不是買賣訊號。</b>它給的是再跌幅度的機率分佈，不判斷底部，也不建議加碼或減碼。</p>
+  <p><b>模型怎麼來的。</b>2026-12 用 autoresearch 對 16 個市場做了兩輪實驗：一個真資料臂、三個時間被打亂的安慰劑臂，各做 25 次。用波動度、跌深、美股波動等特徵的最佳模型，在 2010–2022 年驗證期表現最好，但在從沒看過的 2023–2026 年封存期反而輸給不用特徵的模型。所以本頁採用不用特徵的模型 B：各市場自己的歷史分佈，校準到 2010 年後較溫和的水準。</p>
+  <p id="val"><b>封存期成績。</b>讀取中…</p>
+  <p id="trk"><b>上線後的實際追蹤。</b>讀取中…</p>
+  <ol>
+    <li>模型只在壓力日（跌幅超過一年高點 10%）驗證過。沒在壓力區的市場，數字僅供參考。</li>
+    <li>封存期裡，再跌幅中位數被高估了一些（cover_q50 0.445，理想值 0.50），也就是 q50 略偏悲觀。</li>
+    <li>封存期裡，2025、2026 年三個模型的誤差都明顯比 2023、2024 年大。如果之後出現 2008 年那種延續性崩跌，q10 可能太樂觀。</li>
+    <li>資料來源：Yahoo Finance 指數日收盤價。每個交易日台北時間 06:45 更新。</li>
+  </ol>
+</div>
+</section>
+
+<script>
+function E(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function f(v,d){return v==null?"—":Number(v).toFixed(d==null?1:d);}
+function pc(v){return v==null?"—":(v>0?"+":"")+Number(v).toFixed(1)+"%";}
+function spark(a){
+  if(!a||a.length<2) return "";
+  var lo=Math.min(-12,Math.min.apply(null,a)), W=300,H=64;
+  var X=function(i){return i/(a.length-1)*W;}, Y=function(v){return 4+(-v)/(-lo)*(H-8);};
+  var p=a.map(function(v,i){return (i?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1);}).join("");
+  return '<svg class="sp" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="近 120 個交易日距一年高點的跌幅">'+
+    '<line x1="0" x2="'+W+'" y1="'+Y(-10).toFixed(1)+'" y2="'+Y(-10).toFixed(1)+'" stroke="#e63946" stroke-width="1.5" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>'+
+    '<path d="'+p+'" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
+}
+function card(r){
+  if(!r||r.missing) return '<div class="card"><div class="ch"><span class="name">'+E(r&&r.name)+'</span></div><div class="cb">資料抓取失敗</div></div>';
+  var st=r.stress?'<span class="chip ok">壓力區第 '+r.streak+' 天</span>':'<span class="chip">未進入壓力區</span>';
+  var say=r.stress
+    ?'從 '+E(r.date)+' 起 20 個交易日內：一半機率最深會再跌超過 <b>'+f(-r.q50)+'%</b>；一成機率會再跌超過 <b>'+f(-r.q10)+'%</b>。'
+    :'目前沒有進入壓力區。模型的數字（q50 '+f(r.q50)+'%、q10 '+f(r.q10)+'%）只在壓力日驗證過，這裡僅供參考。';
+  return '<div class="card'+(r.stress?' hot':'')+'"><div class="ch"><span class="name">'+E(r.name)+'</span><span class="num">'+E(r.date)+'</span>'+st+'</div>'+
+    '<div class="cb"><div class="big"><b class="num">'+pc(r.dd)+'</b><span>距一年高點　前一日 '+pc(r.chg1)+'</span></div>'+
+    '<p class="say">'+say+'</p>'+spark(r.spark)+'</div></div>';
+}
+function row(r){
+  if(r.missing) return '<tr><td>'+E(r.name)+'</td><td colspan="6" class="dim">資料抓取失敗</td></tr>';
+  var w=Math.min(100,Math.max(0,-r.dd/30*100));
+  return '<tr><td><b>'+E(r.name)+'</b></td><td class="n dim hide-s">'+E(r.date)+'</td><td class="n">'+pc(r.dd)+'</td>'+
+    '<td class="hide-s"><div class="bar'+(r.stress?' hot':'')+'"><i style="width:'+w.toFixed(1)+'%"></i><u></u></div></td>'+
+    '<td>'+(r.stress?'<span class="tag hot">壓力 '+r.streak+' 天</span>':'<span class="dim">—</span>')+'</td>'+
+    '<td class="n'+(r.stress?'':' dim')+'">'+f(r.q50)+'%</td><td class="n'+(r.stress?'':' dim')+'">'+f(r.q10)+'%</td></tr>';
+}
+function stale(msg){var s=document.getElementById("stale");s.textContent=msg;s.style.display="block";}
+(async function(){
+  var d;
+  try{ var r=await fetch("data/latest.json?t="+Date.now()); if(!r.ok) throw new Error("HTTP "+r.status); d=await r.json(); }
+  catch(e){ document.getElementById("hl").textContent="資料讀取失敗"; stale("讀不到 data/latest.json："+e.message); return; }
+  var m=d.meta||{}, rows=d.markets||[];
+  document.getElementById("dd").textContent="資料日 "+(m.dataDate||"?")+"　更新 "+(m.built||"?");
+  var pill=document.getElementById("pill");
+  if(!m.dataDate){ stale("量不到資料日期。量不到新鮮度，不等於資料新鮮。"); pill.textContent="新鮮度不明"; pill.className="chip bad"; }
+  else{
+    var age=Math.floor((Date.now()-Date.parse(m.dataDate+"T00:00:00+08:00"))/864e5);
+    if(age>4){ stale("資料已經 "+age+" 天沒有更新，以下數字可能過期。"); pill.textContent=age+" 天前"; pill.className="chip bad"; }
+    else { pill.textContent="已更新"; pill.className="chip ok"; }
+  }
+  if((m.failed||[]).length) stale("以下市場這次抓取失敗："+m.failed.join("、"));
+  document.getElementById("hl").textContent=d.headline||"—";
+  var by={}; rows.forEach(function(r){by[r.m]=r;});
+  document.getElementById("k1").textContent=d.nStress==null?"—":d.nStress+" / "+rows.length;
+  [["TW","k2"],["US","k3"]].forEach(function(p){var r=by[p[0]]||{};
+    document.getElementById(p[1]).textContent=pc(r.dd);
+    document.getElementById(p[1]+"e").textContent=r.stress?"壓力區第 "+r.streak+" 天":"未進入壓力區";});
+  document.getElementById("duo").innerHTML=card(by.TW)+card(by.US);
+  var sorted=rows.slice().sort(function(a,b){return (a.dd==null?0:a.dd)-(b.dd==null?0:b.dd);});
+  document.getElementById("tb").innerHTML=sorted.map(row).join("");
+  var v=d.validation||{};
+  document.getElementById("val").innerHTML="<b>封存期成績。</b>"+E(v.period)+" 年共 "+E(v.nStress)+" 個壓力日，分位數損失 B "+f(v.B,4)+"、不看任何資訊的基準 "+f(v.C,4)+"、用特徵的模型 "+f(v.A,4)+"（越低越好）。q10 實際覆蓋率 "+f(v.cover_q10,3)+"，理想值 0.10。";
+  var t=d.tracking||{};
+  document.getElementById("trk").innerHTML="<b>上線後的實際追蹤。</b>"+(t.n?("自 "+E(t.start)+" 起，已滿 20 個交易日的壓力日預測共 "+t.n+" 筆：q10 覆蓋率 "+f(t.cover_q10,3)+"（理想 0.10），q50 覆蓋率 "+f(t.cover_q50,3)+"（理想 0.50）。"):("從 "+E(t.start)+" 起累積，目前還沒有滿 20 個交易日的壓力日預測。"));
+})();
+</script>
+</body>
+</html>

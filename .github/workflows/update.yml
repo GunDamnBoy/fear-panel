@@ -1,0 +1,39 @@
+name: update
+# 每個交易日台北 06:45（UTC 22:45，週一到週五）：美股收盤後，亞洲開盤前
+on:
+  schedule:
+    - cron: '45 22 * * 1-5'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install "requests==2.34.2" "yfinance==1.6.0" pandas numpy
+      - name: build
+        run: python build.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: commit
+        run: |
+          git config user.name "fear-panel-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet && exit 0
+          git commit -m "data: $(date -u +%F)"
+          git pull --rebase -q && git push
+      - name: request pages rebuild
+        run: |
+          curl -sf -X POST \
+            -H "Authorization: Bearer ${{ github.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/pages/builds" \
+            && echo "pages rebuild requested" \
+            || echo "pages rebuild request failed (non-fatal)"
