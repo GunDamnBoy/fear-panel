@@ -1,8 +1,10 @@
 """恐懼面板（fear-panel）每日更新程式。
 
-模型是 bullbear-lab 封存期檢驗通過的 B（bb-arm-3 commit 23d1888）：
-不用任何價格特徵，只用各市場自己的歷史再跌幅分佈，校準到 0.13／0.49。
-封存期 2023–2026 壓力日：B 0.8911、無資訊基準 C 0.8946，cover_q10 0.103。
+2026-12-22 改版，依 bullbear-round2 的開封結果（commit 34364bd）：
+  models/down.py  下跌面：20 個交易日內最深再跌。bb2-d1 commit 8ff3238，一字未改。
+  models/up.py    上漲面：60 個交易日後的報酬。bb2-u1 commit 6d48028，一字未改。
+  模型 B          舊版下跌面模型，留在背景記錄，2027 年起和新版比較。
+兩個新模型用 20 個指數訓練（和檢驗時相同），頁面只顯示原本的 16 個市場。
 
 輸出：
   data/latest.json      網頁用的完整資料
@@ -13,6 +15,7 @@
   python build.py --csv 檔案       用本機的價格檔（測試用）
 """
 import argparse
+import importlib.util
 import json
 import sys
 import time
@@ -37,9 +40,14 @@ MARKETS = [
     ("EU", "^STOXX50E", "歐元區"), ("CA", "^GSPTSE", "加拿大"), ("BR", "^BVSP", "巴西"),
     ("MX", "^MXX", "墨西哥"),
 ]
-NAME = {m: n for m, _, n in MARKETS}
+# 只用來訓練和計算全球波動度，不顯示在頁面上
+EXTRA = [("TR", "XU100.IS", "土耳其"), ("MY", "^KLSE", "馬來西亞"),
+         ("SOX", "^SOX", "費城半導體"), ("NDX", "^NDX", "那斯達克 100")]
+NAME = {m: n for m, _, n in MARKETS + EXTRA}
+UP_HORIZON = 60
+JUMP = 0.25   # 近一年單日漲跌超過 25%，視為資料可能有誤（例如分割沒還原）
 
-# ---- 模型 B（與 bb-arm-3 23d1888 相同）----
+# ---- 模型 B（與 bb-arm-3 23d1888 相同，僅供背景比較）----
 L10, L50 = 0.13, 0.49
 A_EXP, B_EXP = 0.4, 0.85
 
@@ -62,6 +70,37 @@ def forward_mae(px):
     return ((fut_min / px - 1).clip(upper=0)) * 100
 
 
+def forward_ret(px):
+    return (px.shift(-UP_HORIZON) / px - 1) * 100
+
+
+def load_model(name):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "models" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def run_model(name, px, target):
+    """用全部歷史訓練，回傳每個市場最新一天的預測。做法和封存檢驗相同。"""
+    mod, cats, frames = load_model(name), list(px.columns), []
+    for m in cats:
+        s = px[m].dropna()
+        f = mod.features(s).astype(float)
+        f["market"] = pd.Categorical([m] * len(f), categories=cats)
+        f["y"] = target(s)
+        f["last"] = s.index == s.index[-1]
+        frames.append(f)
+    panel = pd.concat(frames, ignore_index=True)
+    cols = [c for c in panel.columns if c not in ("y", "last")]
+    tr, te = panel[panel["y"].notna()], panel[panel["last"]]
+    out = mod.predict(mod.fit(tr[cols], tr["y"]), te[cols])
+    if len(out) != len(cats) or not np.isfinite(out.to_numpy(dtype=float)).all():
+        sys.exit(f"模型 {name} 的預測有缺漏，停止，不覆寫舊資料")
+    out.index = te["market"].astype(str)
+    return out
+
+
 def drawdown(px):
     return px / px.rolling(252, min_periods=60).max() - 1
 
@@ -69,7 +108,7 @@ def drawdown(px):
 def fetch():
     import yfinance as yf
     frames, failed = {}, []
-    for m, tk, _ in MARKETS:
+    for m, tk, _ in MARKETS + EXTRA:
         df = None
         for attempt in range(2):
             try:
@@ -96,36 +135,67 @@ def fetch():
     return pd.DataFrame(frames).sort_index(), failed
 
 
-def tracking(px):
-    """2027 年起：用實際走勢檢查過去的預測。只算壓力日、只算已經滿 20 個交易日的預測。"""
+PRED_COLS = ["date", "market", "dd", "stress", "q10", "q50", "b10", "b50", "u10", "u50", "u90"]
+
+
+def load_predictions():
     f = DATA / "predictions.csv"
     if not f.exists():
-        return {"start": TRACK_START, "n": 0}
-    p = pd.read_csv(f, parse_dates=["date"])
+        return pd.DataFrame(columns=PRED_COLS)
+    p = pd.read_csv(f, dtype={"date": str})
+    if "b10" not in p.columns:   # 改版前的紀錄全部是模型 B
+        p = p.rename(columns={"q10": "b10", "q50": "b50"})
+    return p.reindex(columns=PRED_COLS)
+
+
+def pin(y, q, tau):
+    d = y - q
+    return np.maximum(tau * d, (tau - 1) * d)
+
+
+def tracking(px):
+    """2027 年起：用實際走勢檢查過去的預測。只算壓力日、只算已經到期的預測。"""
+    p = load_predictions()
+    p["date"] = pd.to_datetime(p["date"])
     p = p[(p["date"] >= TRACK_START) & (p["stress"] == 1)]
-    rows = []
+    down, up = [], []
     for m, g in p.groupby("market"):
         if m not in px:
             continue
-        y = forward_mae(px[m].dropna())
-        g = g.assign(y=g["date"].map(y)).dropna(subset=["y"])
-        rows.append(g)
-    if not rows:
-        return {"start": TRACK_START, "n": 0}
-    r = pd.concat(rows)
-    return {"start": TRACK_START, "n": int(len(r)),
-            "cover_q10": round(float((r["y"] <= r["q10"]).mean()), 3),
-            "cover_q50": round(float((r["y"] <= r["q50"]).mean()), 3)}
+        s = px[m].dropna()
+        down.append(g.assign(y=g["date"].map(forward_mae(s))).dropna(subset=["y", "q10", "b10"]))
+        up.append(g.assign(y=g["date"].map(forward_ret(s))).dropna(subset=["y", "u10"]))
+    d = pd.concat(down) if down else pd.DataFrame()
+    u = pd.concat(up) if up else pd.DataFrame()
+    out = {"start": TRACK_START, "n": int(len(d)), "nUp": int(len(u))}
+    if len(d):
+        out.update(cover_q10=round(float((d["y"] <= d["q10"]).mean()), 3),
+                   cover_q50=round(float((d["y"] <= d["q50"]).mean()), 3),
+                   loss_new=round(float((pin(d["y"], d["q10"], .1) + pin(d["y"], d["q50"], .5)).mean() / 2), 4),
+                   loss_b=round(float((pin(d["y"], d["b10"], .1) + pin(d["y"], d["b50"], .5)).mean() / 2), 4))
+    if len(u):
+        out.update(up_in=round(float(((u["y"] >= u["u10"]) & (u["y"] <= u["u90"])).mean()), 3),
+                   up_above=round(float((u["y"] > u["u50"]).mean()), 3))
+    return out
 
 
 def build(px, failed):
     now = datetime.now(TPE)
     panel = []
-    for m in px.columns:
+    for m in [m for m, _, _ in MARKETS if m in px]:   # 模型 B 維持原本 16 個市場
         s = px[m].dropna()
         panel.append(pd.DataFrame({"market": m, "y": forward_mae(s)}).dropna())
     hist = pd.concat(panel)
     model = model_fit(hist["y"], hist["market"])
+
+    (ROOT / "models" / "data").mkdir(parents=True, exist_ok=True)
+    pxs = px.sort_index()
+    pxs.index.name = "date"
+    pxs.to_csv(ROOT / "models" / "data" / "prices.csv")   # 兩個模型從這裡讀全球波動度
+    down = run_model("down", pxs, forward_mae)
+    up = run_model("up", pxs, forward_ret)
+    suspect = [m for m in px.columns
+               if (px[m].dropna().pct_change().iloc[-252:].abs() > JUMP).any()]
 
     rows, pred_rows = [], []
     for m, tk, name in MARKETS:
@@ -135,7 +205,9 @@ def build(px, failed):
         s = px[m].dropna()
         dd = drawdown(s)
         last = s.index[-1]
-        q10, q50 = model_predict(model, m)
+        b10, b50 = model_predict(model, m)
+        q10, q50 = float(down.loc[m, "q10"]), float(down.loc[m, "q50"])
+        u10, u50, u90 = (float(up.loc[m, c]) for c in ("q10", "q50", "q90"))
         stress = bool(dd.iloc[-1] <= STRESS_DD)
         streak = 0
         for v in dd.iloc[::-1]:
@@ -150,15 +222,18 @@ def build(px, failed):
             "dd": round(float(dd.iloc[-1]) * 100, 2),
             "stress": stress, "streak": streak,
             "q10": round(q10, 2), "q50": round(q50, 2),
+            "b10": round(b10, 2), "b50": round(b50, 2),
+            "u10": round(u10, 2), "u50": round(u50, 2), "u90": round(u90, 2),
             "spark": [round(float(v) * 100, 2) for v in dd.iloc[-120:].to_numpy()],
         })
         pred_rows.append({"date": str(last.date()), "market": m, "dd": round(float(dd.iloc[-1]), 4),
-                          "stress": int(stress), "q10": round(q10, 4), "q50": round(q50, 4)})
+                          "stress": int(stress), "q10": round(q10, 4), "q50": round(q50, 4),
+                          "b10": round(b10, 4), "b50": round(b50, 4),
+                          "u10": round(u10, 4), "u50": round(u50, 4), "u90": round(u90, 4)})
 
     f = DATA / "predictions.csv"
-    new = pd.DataFrame(pred_rows)
-    if f.exists():
-        old = pd.read_csv(f, dtype={"date": str})
+    new, old = pd.DataFrame(pred_rows, columns=PRED_COLS), load_predictions()
+    if len(old):
         new = pd.concat([old, new]).drop_duplicates(["date", "market"], keep="last")
     new.sort_values(["date", "market"]).to_csv(f, index=False)
 
@@ -174,10 +249,12 @@ def build(px, failed):
     data_date = max(r["date"] for r in rows if r.get("date"))
     latest = {
         "meta": {"built": now.strftime("%Y-%m-%d %H:%M"), "dataDate": data_date,
-                 "failed": failed, "model": "B（bb-arm-3 23d1888）", "horizon": HORIZON},
+                 "failed": [NAME[m] for m in failed], "suspect": [NAME[m] for m in suspect],
+                 "model": "down 8ff3238、up 6d48028", "horizon": HORIZON, "upHorizon": UP_HORIZON},
         "headline": headline, "nStress": len(hot), "markets": rows,
-        "validation": {"period": "2023–2026", "nStress": 2074, "B": 0.8911, "C": 0.8946,
-                       "A": 0.9199, "cover_q10": 0.103, "cover_q50": 0.445},
+        "validation": {"period": "2010–2026", "markets": "印尼、以色列、台股電子",
+                       "down": {"n": 3217, "new": 0.9910, "B": 1.0055, "C": 0.9989, "cover_q10": 0.132, "cover_q50": 0.504},
+                       "up": {"n": 3135, "new": 2.2559, "P": 2.3606, "C": 2.3833, "cover_q10": 0.104, "cover_q50": 0.543, "cover_q90": 0.898}},
         "tracking": tracking(px),
     }
     (DATA / "latest.json").write_text(json.dumps(latest, ensure_ascii=False, indent=1))
@@ -188,8 +265,8 @@ def build(px, failed):
         days = json.loads(idx_f.read_text()).get("days", [])
     entry = {"date": data_date, "headline": headline, "nStress": len(hot),
              "stress": [r["name"] for r in hot],
-             "tw": {"dd": tw.get("dd"), "stress": tw.get("stress"), "q10": tw.get("q10"), "q50": tw.get("q50")},
-             "us": {"dd": us.get("dd"), "stress": us.get("stress"), "q10": us.get("q10"), "q50": us.get("q50")}}
+             **{k: {c: r.get(c) for c in ("dd", "stress", "q10", "q50", "u10", "u50", "u90")}
+                for k, r in (("tw", tw), ("us", us))}}
     days = [d for d in days if d.get("date") != data_date]
     days.insert(0, entry)
     idx_f.write_text(json.dumps({"checked": now.strftime("%Y-%m-%d"), "updated": now.strftime("%Y-%m-%d %H:%M"),
@@ -209,10 +286,11 @@ def main():
     if px.empty or "TW" not in px or "US" not in px:
         sys.exit("台股或美股抓不到，停止，不覆寫舊資料")
     lt = build(px, failed)
-    print(lt["headline"], "｜資料日", lt["meta"]["dataDate"], "｜失敗", failed or "無")
+    print(lt["headline"], "｜資料日", lt["meta"]["dataDate"], "｜失敗", "、".join(lt["meta"]["failed"]) or "無",
+          "｜可疑跳動", "、".join(lt["meta"]["suspect"]) or "無")
     for r in lt["markets"]:
         if not r.get("missing"):
-            print(f'{r["name"]:4s} 跌幅 {r["dd"]:7.2f}%  {"壓力" if r["stress"] else "    "}  q10 {r["q10"]:6.2f}  q50 {r["q50"]:6.2f}')
+            print(f'{r["name"]:4s} 跌幅 {r["dd"]:7.2f}%  {"壓力" if r["stress"] else "    "}  q10 {r["q10"]:6.2f}（舊 {r["b10"]:6.2f}） q50 {r["q50"]:6.2f}  60日 {r["u10"]:6.1f} / {r["u50"]:5.1f} / {r["u90"]:5.1f}')
 
 
 if __name__ == "__main__":
