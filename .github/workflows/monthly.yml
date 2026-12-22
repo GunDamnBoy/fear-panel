@@ -1,0 +1,49 @@
+name: monthly
+# 每月 1 日台北 09:00：重算「預測對答案」，產生上個月的台美 PDF
+on:
+  push:
+    branches: [main]
+    paths: [report.py, replay.py, .github/workflows/monthly.yml]
+  schedule:
+    - cron: '0 1 1 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: update
+  cancel-in-progress: false
+jobs:
+  monthly:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: pip install "requests==2.34.2" "yfinance==1.6.0" pandas numpy
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+      - name: build
+        shell: bash
+        run: |
+          python build.py | tee -a "$GITHUB_STEP_SUMMARY"
+          python replay.py | tee -a "$GITHUB_STEP_SUMMARY"
+          python report.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: commit
+        run: |
+          git config user.name "fear-panel-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data reports
+          git diff --cached --quiet && exit 0
+          git commit -m "monthly: $(TZ=Asia/Taipei date +%F)"
+          git pull --rebase -q && git push
+      - name: request pages rebuild
+        run: |
+          curl -sf -X POST \
+            -H "Authorization: Bearer ${{ github.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/pages/builds" \
+            && echo "pages rebuild requested" \
+            || echo "pages rebuild request failed (non-fatal)"

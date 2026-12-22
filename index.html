@@ -24,6 +24,8 @@ a{color:var(--emk)}
 .meta-row .sp{flex:1}
 .chip{font-size:13px;font-weight:700;padding:2px 9px;white-space:nowrap;border:1.5px solid #0b0b0b}
 .chip.ok{background:#0b0b0b;color:#fff}
+.top a.chip{text-decoration:none}
+.top a.chip:hover{background:#0b0b0b;color:#fff}
 .chip.bad{background:#fff;color:#b3261e;border-color:#b3261e}
 h1{font-size:clamp(28px,4vw,44px);line-height:1.15;margin:16px 0 10px;font-weight:900;text-wrap:balance}
 .lead{margin:0;font-size:15px;max-width:62ch}
@@ -41,6 +43,7 @@ h2{font-size:24px;line-height:1.25;margin:0 0 6px;font-weight:900}
 .card.hot .ch{background:var(--sc);color:#0b0b0b}
 .name{font-weight:900;font-size:20px}
 .ch .chip{margin-left:auto}
+.card:not(.hot) .ch .chip{border-color:currentColor}
 .cb{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px}
 .big{display:flex;align-items:baseline;gap:10px}
 .big b{font-size:44px;line-height:1;font-weight:800}
@@ -62,7 +65,7 @@ td.n,th.n{text-align:right;font-family:"Schibsted Grotesk","Noto Sans TC",sans-s
 .rg.hot b{background:#0b0b0b}
 th.ax{white-space:nowrap}th.ax span{display:inline-block;width:33.33%;font-weight:500}th.ax span:nth-child(2){text-align:center}th.ax span:nth-child(3){text-align:right}
 td.hotn{color:light-dark(#b3261e,#ff9b8f);font-weight:800}
-.br-s{display:none}
+.br-s,.show-s{display:none}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
 .two div{background:var(--card);padding:10px 12px}
 .two small{display:block;font-size:13px;color:var(--mute);line-height:1.4}
@@ -75,8 +78,33 @@ td.hotn{color:light-dark(#b3261e,#ff9b8f);font-weight:800}
 .note b{color:var(--ink)}
 .note ol{padding-left:1.3em;margin:8px 0}
 .tw{overflow-x:auto}
+.al{list-style:none;margin:0;padding:0;border:1.5px solid var(--ink)}
+.al li{display:flex;gap:12px;align-items:baseline;padding:11px 14px;border-top:1px solid var(--line);font-size:16px}
+.al li:first-child{border-top:0}
+.al .tag{flex:none;border-color:var(--ink)}.al .tag.hot{border-color:var(--sc)}
+.wk{margin:12px 0 0;font-size:15px}
+.fact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;font-size:14px;color:var(--mute)}
+.fact b{color:var(--ink);font-size:16px;white-space:nowrap}
+tr.grp td{background:var(--soft);font-size:13px;font-weight:700;color:var(--mute)}
+td.rk b{font-weight:800}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+.ctl select,.ctl button{font:inherit;font-size:15px;min-height:40px;padding:6px 12px;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);border-radius:0;cursor:pointer}
+.ctl button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg{display:flex}.seg button+button{margin-left:-1.5px}
+:focus-visible{outline:3px solid var(--sc);outline-offset:2px}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:0 0 16px}
+.stat div{background:var(--card);padding:10px 14px}
+.stat small{display:block;font-size:13px;color:var(--mute);line-height:1.4}.stat b{font-size:26px;line-height:1.3}.stat em{display:block;font-style:normal;font-size:13px;color:var(--mute)}
+.lg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--mute);margin:0 0 6px}
+.lg i{display:inline-block;width:18px;height:10px;margin-right:6px;vertical-align:-1px}
+.plot{position:relative}
+.plot svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.plot text{font-size:12px;fill:var(--mute);font-family:"Schibsted Grotesk","Noto Sans TC",sans-serif}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.55;padding:7px 10px;white-space:nowrap;display:none}
+details.yr{margin-top:14px;font-size:14px}details.yr summary{cursor:pointer;font-weight:700;padding:6px 0}
+details.yr table{max-width:420px}
 @media(max-width:860px){.duo{grid-template-columns:minmax(0,1fr)}.hide-s{display:none}}
-@media(max-width:480px){.br-s{display:inline}.two b{font-size:18px}.two div{padding:9px 9px}td,th{padding:7px 4px}table{font-size:14px}.tag{font-size:12px;padding:1px 5px}.big b{font-size:38px}}
+@media(max-width:480px){.br-s,.show-s{display:inline}.al li{padding:10px;font-size:15px}.ctl select{width:100%}.seg{width:100%}.seg button{flex:1}.stat div{padding:8px 9px}.stat b{font-size:20px}.two b{font-size:18px}.two div{padding:9px 9px}td,th{padding:7px 4px}table{font-size:14px}.tag{font-size:12px;padding:1px 5px}.big b{font-size:38px}}
 </style>
 </head>
 <body>
@@ -87,6 +115,7 @@ td.hotn{color:light-dark(#b3261e,#ff9b8f);font-weight:800}
     <span><b>恐懼面板</b></span>
     <span class="num" id="dd">讀取中…</span>
     <span class="sp"></span>
+    <a class="chip" id="pdf" style="display:none" href="#">每月 PDF</a>
     <span class="chip" id="pill">讀取中</span>
   </div>
   <h1 id="hl">讀取中…</h1>
@@ -99,6 +128,15 @@ td.hotn{color:light-dark(#b3261e,#ff9b8f);font-weight:800}
 </div>
 </header>
 
+<section class="band" style="padding-bottom:0">
+<div class="wrap">
+  <h2>今天的變化</h2>
+  <p class="sub">最新一個交易日發生的事。沒有列出來，代表沒有觸發。</p>
+  <ul class="al" id="al"><li>讀取中…</li></ul>
+  <p class="wk" id="wk"></p>
+</div>
+</section>
+
 <section class="band">
 <div class="wrap">
   <h2>台股與美股</h2>
@@ -109,12 +147,29 @@ td.hotn{color:light-dark(#b3261e,#ff9b8f);font-weight:800}
 
 <section class="band" style="padding-top:0">
 <div class="wrap">
-  <h2>16 個市場</h2>
+  <h2>16 個市場與科技指數</h2>
   <p class="sub">依距一年高點的跌幅排序，紅字是壓力區。「再跌」看 20 個交易日內的最低點：一半機率、一成機率會跌得比這個數字更深。「60 日後」看 60 個交易日後的報酬：八成機率落在範圍內，圓點是中位數。</p>
+  <p class="sub"><b style="color:var(--ink)">等風險部位怎麼用：</b>美股放 100 元，其他市場放這個數字，震盪會比較接近。範圍越寬，部位越小。它只換算風險，不代表哪個市場比較值得買。</p>
   <div class="tw"><table>
-    <thead><tr><th>市場</th><th class="n">距高點</th><th class="hide-s">狀態</th><th class="n">再跌<br class="br-s"> 一半</th><th class="n">再跌<br class="br-s"> 一成</th><th class="hide-s ax" style="width:26%"><span>−40%</span><span>0</span><span>+40%</span></th><th class="n hide-s">中位數</th><th class="n">60 日後範圍</th></tr></thead>
+    <thead><tr><th>市場</th><th class="n">距高點</th><th class="n hide-s">一週變化</th><th class="n hide-s">再跌 一半</th><th class="n">再跌<br class="br-s"> 一成</th><th class="hide-s ax" style="width:26%"><span>−40%</span><span>0</span><span>+40%</span></th><th class="n">60 日後<br class="br-s">範圍</th><th class="n">等風險<br>部位</th></tr></thead>
     <tbody id="tb"></tbody>
   </table></div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0" id="ans">
+<div class="wrap">
+  <h2>預測對答案</h2>
+  <p class="sub">假裝回到過去，只用當時已知的資料畫範圍，再看後來落在哪裡。每年年初重新訓練一次。</p>
+  <div class="ctl">
+    <select id="rm" aria-label="選擇市場"></select>
+    <span class="seg"><button type="button" id="b60" aria-pressed="true">60 日後報酬</button><button type="button" id="b20" aria-pressed="false">20 日內再跌</button></span>
+  </div>
+  <div class="stat" id="rs"></div>
+  <div class="lg" id="lg"></div>
+  <div class="plot" id="plot"></div>
+  <details class="yr"><summary>各年度落在範圍內的比例（16 個市場合計）</summary><div id="yr"></div></details>
+  <p class="sub" style="margin:14px 0 0;font-size:14px"><b style="color:var(--ink)">這不是新的檢驗。</b>模型的寫法在 2026 年 12 月定案，設計時看過這段歷史，所以成績會比上線後好看。上線後的成績另外累積，寫在下面的說明。</p>
 </div>
 </section>
 
@@ -130,7 +185,8 @@ td.hotn{color:light-dark(#b3261e,#ff9b8f);font-weight:800}
     <li>再跌的一成數字偏樂觀。檢驗時，實際跌破的比例是 13%，不是 10%。</li>
     <li>60 日後模型在 2026 年失準，誤差比不看任何資訊的基準還大約一成。大漲過的市場，中位數可能偏高，例如韓股。</li>
     <li>如果出現 2008 年那種連續崩跌，兩個模型都可能太樂觀。</li>
-    <li>資料來源：Yahoo Finance 指數日收盤價。每個交易日台北時間 06:45 更新。</li>
+    <li id="rkn">等風險部位只能縮小差距，不能完全拉平。</li>
+    <li>資料來源：Yahoo Finance 指數日收盤價。台北時間週二到週六 06:45 更新。還沒收盤的市場，先用前一個交易日的收盤價。</li>
   </ol>
 </div>
 </section>
@@ -156,7 +212,7 @@ function card(r){
   var say=r.stress?'':'<p class="say dim">目前不在壓力區。模型只在壓力日驗證過，這裡僅供參考。</p>';
   return '<div class="card'+(r.stress?' hot':'')+'"><div class="ch"><span class="name">'+E(r.name)+'</span><span class="num">'+E(r.date)+'</span>'+st+'</div>'+
     '<div class="cb"><div class="big"><b class="num">'+pc(r.dd)+'</b><span>距一年高點　前一日 '+pc(r.chg1)+'</span></div>'+
-    two+say+spark(r.spark)+'</div></div>';
+    two+(r.risk==null?"":'<div class="fact"><span>等風險部位<br><b class="num">'+(r.m==="US"?"100（基準）":r.risk+"（美股＝100）")+'</b></span><span>壓力區門檻（一年高點 −10%）<br><b class="num">'+Math.round(r.gate).toLocaleString("en-US")+' 點</b></span></div>')+say+spark(r.spark)+'</div></div>';
 }
 function rng(r){return r.u10==null?"—":f(r.u10,0)+"～"+(r.u90>0?"+":"")+f(r.u90,0)+"%";}
 function rbar(r){
@@ -164,20 +220,84 @@ function rbar(r){
   var X=function(v){return Math.max(0,Math.min(100,(v+40)/80*100));};
   return '<div class="rg'+(r.stress?' hot':'')+'" role="img" aria-label="60 日後範圍 '+rng(r)+'"><i style="left:'+X(r.u10).toFixed(1)+'%;width:'+(X(r.u90)-X(r.u10)).toFixed(1)+'%"></i><u></u><b style="left:'+X(r.u50).toFixed(1)+'%"></b></div>';
 }
+function pt(v){return v==null?"—":(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(1);}
 function row(r){
-  if(r.missing) return '<tr><td>'+E(r.name)+'</td><td colspan="7" class="dim">資料抓取失敗</td></tr>';
+  if(r.missing) return '<tr><td>'+E(r.name)+'</td><td colspan="8" class="dim">資料抓取失敗</td></tr>';
   var d=r.stress?'':' dim';
-  return '<tr title="資料日 '+E(r.date)+'"><td><b>'+E(r.name)+'</b></td><td class="n'+(r.stress?' hotn':'')+'">'+pc(r.dd)+'</td>'+
-    '<td class="hide-s">'+(r.stress?'<span class="tag hot">壓力 '+r.streak+' 天</span>':'<span class="dim">—</span>')+'</td>'+
-    '<td class="n'+d+'">'+f(r.q50)+'%</td><td class="n'+d+'">'+f(r.q10)+'%</td>'+
-    '<td class="hide-s">'+rbar(r)+'</td><td class="n hide-s'+d+'">'+pc(r.u50)+'</td><td class="n'+d+'">'+rng(r)+'</td></tr>';
+  return '<tr title="資料日 '+E(r.date)+(r.stress?"，壓力區第 "+r.streak+" 天":"")+'"><td><b>'+E(r.name)+'</b></td><td class="n'+(r.stress?' hotn':'')+'">'+pc(r.dd)+'</td>'+
+    '<td class="n hide-s">'+pt(r.dd5)+'</td>'+
+    '<td class="n hide-s'+d+'">'+f(r.q50)+'%</td><td class="n'+d+'">'+f(r.q10)+'%</td>'+
+    '<td class="hide-s">'+rbar(r)+'</td><td class="n'+d+'">'+rng(r)+'</td><td class="n rk"><b>'+(r.risk==null?"—":r.risk)+'</b></td></tr>';
+}
+function week(rows){
+  var a=rows.filter(function(r){return r.dd5!=null;}).sort(function(x,y){return x.dd5-y.dd5;});
+  if(a.length<4) return "";
+  var t=function(r){return E(r.name)+" "+pt(r.dd5);}, lo=a.filter(function(r){return r.dd5<0;}).slice(0,3), hi=a.filter(function(r){return r.dd5>0;}).slice(-3).reverse();
+  return "<b>和一週前相比（距高點的百分點變化）。</b>"+(hi.length?"回升最多："+hi.map(t).join("、")+"。":"沒有市場回升。")+(lo.length?"惡化最多："+lo.map(t).join("、")+"。":"沒有市場惡化。");
+}
+/* ---- 對答案 ---- */
+var RP=null, mode="60";
+function drawRP(){
+  var k=document.getElementById("rm").value, r=RP.markets[k], up=mode==="60", box=document.getElementById("plot");
+  var pv=function(v){return v==null?"—":v+"%";};
+  document.getElementById("rs").innerHTML=(up?
+    [["落在範圍內",r.in80,"理想值 80%"],["跌破範圍下緣",r.below,"理想值 10%"],["超過範圍上緣",r.above,"理想值 10%"]]:
+    [["跌破一成數字",r.breach,"理想值 10%"],["壓力日跌破一成數字",r.breachS,"理想值 10%"],["壓力日天數",null,""]]).map(function(x,i){
+      return "<div><small>"+x[0]+"</small><b class=\"num\">"+(x[1]==null&&i===2&&!up?r.nS.toLocaleString("en-US"):pv(x[1]))+"</b><em>"+(x[2]||RP.from+" 年起")+"</em></div>";}).join("");
+  var miss='<span><svg width="10" height="10" style="margin-right:6px;vertical-align:-1px"><circle cx="5" cy="5" r="4" fill="#e63946"/></svg>';
+  document.getElementById("lg").innerHTML=up?'<span><i style="background:var(--mute);opacity:.35"></i>當時畫的八成範圍</span><span><i style="background:var(--ink);height:2px;vertical-align:4px"></i>60 日後的實際報酬</span>'+miss+'落在範圍外</span>':
+    '<span><i style="background:var(--mute);height:2px;vertical-align:4px"></i>當時的一成數字</span><span><i style="background:var(--ink);height:2px;vertical-align:4px"></i>20 日內實際最深再跌</span>'+miss+'比一成數字更深</span>';
+  var W=Math.max(300,box.clientWidth), H=W<560?260:320, L=44, R=8, T=10, B=26, n=r.d.length;
+  var lo=up?r.u10:r.q10, hi=up?r.u90:null, y=up?r.ret:r.mae, all=lo.concat(hi||[0],y).filter(function(v){return v!=null;});
+  var st=up?20:10, mn=Math.floor(Math.min.apply(null,all)/st)*st, mx=Math.ceil(Math.max.apply(null,all.concat([0]))/st)*st;
+  while((mx-mn)/st>7) st*=2;
+  mn=Math.floor(mn/st)*st; mx=Math.ceil(mx/st)*st;
+  var X=function(i){return L+i/(n-1)*(W-L-R);}, Y=function(v){return T+(mx-v)/(mx-mn)*(H-T-B);};
+  var line=function(a){var p="",on=false;a.forEach(function(v,i){if(v==null){on=false;return;}p+=(on?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1);on=true;});return p;};
+  var g="";
+  for(var v=mn;v<=mx;v+=st) g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" stroke="var('+(v===0?"--mute":"--line")+')"/><text x="'+(L-6)+'" y="'+(Y(v)+4).toFixed(1)+'" text-anchor="end">'+(v>0?"+":v<0?"−":"")+Math.abs(v)+"%</text>";
+  var py="",sk=W<560?2:1,c=0;
+  r.d.forEach(function(d,i){var yy=d.slice(0,4);if(yy!==py){if(c++%sk===0) g+='<text x="'+X(i).toFixed(1)+'" y="'+(H-8)+'">'+yy+'</text>';py=yy;}});
+  if(up) g+='<path d="M'+hi.map(function(v,i){return X(i).toFixed(1)+" "+Y(v).toFixed(1);}).join("L")+"L"+lo.map(function(v,i){return X(i).toFixed(1)+" "+Y(v).toFixed(1);}).reverse().join("L")+'Z" fill="var(--mute)" opacity=".28"/>';
+  else g+='<path d="'+line(lo)+'" fill="none" stroke="var(--mute)" stroke-width="2"/>';
+  g+='<path d="'+line(y)+'" fill="none" stroke="var(--ink)" stroke-width="1.75" stroke-linejoin="round"/>';
+  y.forEach(function(v,i){if(v!=null&&(v<lo[i]||(up&&v>hi[i]))) g+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="2.6" fill="#e63946"/>';});
+  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+E(r.name)+'：當時的預測和後來的實際結果">'+g+'<line id="cx" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--ink)" style="display:none"/></svg><div class="tip num"></div>';
+  var svg=box.firstChild, tip=box.lastChild, cx=svg.querySelector("#cx");
+  svg.onpointermove=function(ev){
+    var q=svg.getBoundingClientRect(), i=Math.max(0,Math.min(n-1,Math.round(((ev.clientX-q.left)/q.width*W-L)/(W-L-R)*(n-1))));
+    cx.setAttribute("x1",X(i));cx.setAttribute("x2",X(i));cx.style.display="";
+    tip.innerHTML="<b>"+r.d[i]+"</b><br>"+(up?"當時範圍 "+pc(lo[i])+"～"+pc(hi[i])+"<br>60 日後實際 ":"當時一成數字 "+f(lo[i])+"%<br>實際最深再跌 ")+(y[i]==null?"還沒到期":pc(y[i]));
+    tip.style.display="block";
+    tip.style.left=Math.max(0,Math.min(q.width-tip.offsetWidth,X(i)/W*q.width+(X(i)>W/2?-tip.offsetWidth-10:10)))+"px";
+  };
+  svg.onpointerleave=function(){tip.style.display="none";cx.style.display="none";};
+}
+async function loadRP(){
+  try{
+    var q=await fetch("data/replay.json?t="+Date.now()); if(!q.ok) throw new Error("HTTP "+q.status); RP=await q.json();
+    var sel=document.getElementById("rm");
+    sel.innerHTML=Object.keys(RP.markets).map(function(k){return '<option value="'+k+'">'+E(RP.markets[k].name)+"</option>";}).join("");
+    var set=function(m){mode=m;document.getElementById("b60").setAttribute("aria-pressed",m==="60");document.getElementById("b20").setAttribute("aria-pressed",m==="20");drawRP();};
+    sel.onchange=drawRP; document.getElementById("b60").onclick=function(){set("60");}; document.getElementById("b20").onclick=function(){set("20");};
+    var w=0; new ResizeObserver(function(){var c=document.getElementById("plot").clientWidth;if(c!==w){w=c;drawRP();}}).observe(document.getElementById("plot"));
+    var by=RP.all.byYear||{};
+    document.getElementById("yr").innerHTML="<table><thead><tr><th>年度</th><th class=\"n\">落在範圍內</th></tr></thead><tbody>"+Object.keys(by).reverse().map(function(y){return "<tr><td class=\"num\">"+y+"</td><td class=\"n"+(by[y]<70?" hotn":"")+"\">"+by[y]+"%</td></tr>";}).join("")+"</tbody></table>";
+    var t=RP.markets.TW, s=RP.markets.SOX;
+    if(t&&t.raw) document.getElementById("rkn").textContent="等風險部位只能縮小差距，不能完全拉平。"+RP.from+" 年起回放：台股的震盪原本是美股的 "+t.raw+" 倍，換算後仍有 "+t.adj+" 倍"+(s&&s.raw?"；費城半導體從 "+s.raw+" 倍降到 "+s.adj+" 倍":"")+"。";
+  }catch(e){ document.getElementById("rs").innerHTML="<div>對答案資料讀取失敗："+E(e.message)+"</div>"; }
+}
+async function loadPDF(){
+  try{ var q=await fetch("data/reports.json?t="+Date.now()); if(!q.ok) return; var a=(await q.json()).reports||[]; if(!a.length) return;
+    var p=document.getElementById("pdf"); p.href=a[0].file; p.textContent=a[0].month.replace("-"," 年 ")+" 月 PDF"; p.style.display=""; }catch(e){}
 }
 function stale(msg){var s=document.getElementById("stale");s.textContent=msg;s.style.display="block";}
 (async function(){
   var d;
   try{ var r=await fetch("data/latest.json?t="+Date.now()); if(!r.ok) throw new Error("HTTP "+r.status); d=await r.json(); }
   catch(e){ document.getElementById("hl").textContent="資料讀取失敗"; stale("讀不到 data/latest.json："+e.message); return; }
-  var m=d.meta||{}, rows=d.markets||[];
+  var m=d.meta||{}, all=d.markets||[], rows=all.filter(function(r){return !r.sector;}), sec=all.filter(function(r){return r.sector;});
+  loadRP(); loadPDF();
   document.getElementById("dd").textContent="資料日 "+(m.dataDate||"?")+"　更新 "+(m.built||"?");
   var pill=document.getElementById("pill");
   if(!m.dataDate){ stale("量不到資料日期。量不到新鮮度，不等於資料新鮮。"); pill.textContent="新鮮度不明"; pill.className="chip bad"; }
@@ -196,7 +316,10 @@ function stale(msg){var s=document.getElementById("stale");s.textContent=msg;s.s
     document.getElementById(p[1]+"e").textContent=r.stress?"壓力區第 "+r.streak+" 天":"未進入壓力區";});
   document.getElementById("duo").innerHTML=card(by.TW)+card(by.US);
   var sorted=rows.slice().sort(function(a,b){return (a.dd==null?0:a.dd)-(b.dd==null?0:b.dd);});
-  document.getElementById("tb").innerHTML=sorted.map(row).join("");
+  document.getElementById("tb").innerHTML=sorted.map(row).join("")+(sec.length?'<tr class="grp"><td colspan="8">科技指數（不計入壓力區市場數）</td></tr>'+sec.map(row).join(""):"");
+  var LV={hot:["注意","tag hot"],warn:["留意","tag"],good:["好轉","tag"]}, al=d.alerts||[];
+  document.getElementById("al").innerHTML=al.length?al.map(function(x){var l=LV[x.level]||LV.warn;return '<li><span class="'+l[1]+'">'+l[0]+"</span><span>"+E(x.text)+"</span></li>";}).join(""):"<li><span class=\"tag\">平靜</span><span>沒有新的警示。</span></li>";
+  document.getElementById("wk").innerHTML=week(all)+((m.live||[]).length?"<br><span class=\"dim\">更新時還在交易，先用前一天收盤價："+E(m.live.join("、"))+"。</span>":"");
   var v=d.validation||{}, vd=v.down||{}, vu=v.up||{};
   var be=function(x,y){return ((1-x/y)*100).toFixed(1)+"%";};
   if(vd.n) document.getElementById("v1").innerHTML="<b>再跌模型：過關，但證據偏弱。</b>檢驗 "+E(v.period)+" 年共 "+vd.n+" 個壓力日。誤差比舊模型低 "+be(vd["new"],vd.B)+"，比不看任何資訊的基準低 "+be(vd["new"],vd.C)+"。約八成的優勢來自 2026 年。";

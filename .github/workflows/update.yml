@@ -1,8 +1,12 @@
 name: update
-# 每個交易日台北 06:45（UTC 22:45，週一到週五）：美股收盤後，亞洲開盤前
+# 主要觸發：Mac mini 週二到週六台北 06:45 推送 trigger 檔（見 clock/）。
+# 備援：GitHub 自己的排程。它常會延遲，所以設在 07:12；如果當天早上已經更新過，就跳過。
 on:
+  push:
+    branches: [main]
+    paths: [trigger]
   schedule:
-    - cron: '45 22 * * 1-5'
+    - cron: '12 23 * * 1-5'
   workflow_dispatch:
 permissions:
   contents: write
@@ -15,21 +19,39 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: already updated this morning?
+        id: gate
+        run: |
+          last=$(python3 -c "import json;print(json.load(open('data/index.json'))['updated'])")
+          floor="$(TZ=Asia/Taipei date +%F) 06:00"
+          echo "上次更新 $last"
+          if [ "${{ github.event_name }}" = "schedule" ] && [[ ! "$last" < "$floor" ]]; then
+            echo "今天早上已經更新，跳過" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@v7
+        if: steps.gate.outputs.skip != '1'
         with:
           python-version: '3.12'
-      - run: pip install "requests==2.34.2" "yfinance==1.6.0" pandas numpy
+      - if: steps.gate.outputs.skip != '1'
+        run: pip install "requests==2.34.2" "yfinance==1.6.0" pandas numpy
       - name: build
+        if: steps.gate.outputs.skip != '1'
+        shell: bash
         run: python build.py | tee -a "$GITHUB_STEP_SUMMARY"
       - name: commit
+        if: steps.gate.outputs.skip != '1'
         run: |
           git config user.name "fear-panel-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data
           git diff --cached --quiet && exit 0
-          git commit -m "data: $(date -u +%F)"
+          git commit -m "data: $(TZ=Asia/Taipei date +%F)"
           git pull --rebase -q && git push
       - name: request pages rebuild
+        if: steps.gate.outputs.skip != '1'
         run: |
           curl -sf -X POST \
             -H "Authorization: Bearer ${{ github.token }}" \
