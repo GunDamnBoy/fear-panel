@@ -2,9 +2,10 @@
 
 文字全部由規則產生：先回顧，再展望，最後寫什麼情況會改變看法。
 它不寫新聞和行情原因，那部分要由人補。
-用法：python report.py（需要 Google Chrome 和中文字型）
+用法：python report.py（需要 Google Chrome；中文字型在 fonts/）
 加刊由 special.py 呼叫 main(sp)，沿用同一套版面。
 """
+import base64
 import html
 import json
 import os
@@ -103,6 +104,15 @@ def month_facts(s, month):
             "days": int((d <= -10).sum()), "n": len(d), "start": float(dd[dd.index < cur.index[0]].iloc[-1])}
 
 
+def font_css():
+    """中文字型放在 fonts/，直接嵌進網頁，不必在每台機器上安裝。"""
+    css = ""
+    for w, name in ((400, "Regular"), (700, "Bold"), (900, "Black")):
+        b = base64.b64encode((Path(__file__).resolve().parent / "fonts" / f"NotoSansTC-{name}.woff2").read_bytes()).decode()
+        css += f"@font-face{{font-family:'FP TC';font-weight:{w};src:url(data:font/woff2;base64,{b}) format('woff2')}}"
+    return css
+
+
 def print_pdf(doc, out):
     out.parent.mkdir(exist_ok=True)
     chrome = os.environ.get("CHROME") or next((c for c in ("google-chrome", "chromium", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome") if shutil.which(c)), None)
@@ -110,8 +120,8 @@ def print_pdf(doc, out):
         sys.exit("找不到 Chrome，無法產生 PDF")
     with tempfile.TemporaryDirectory() as td:
         f = Path(td) / "r.html"
-        f.write_text(doc)
-        subprocess.run([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", f"--user-data-dir={td}/u", "--no-pdf-header-footer",
+        f.write_text(doc.replace("<style>", "<style>" + font_css(), 1))
+        subprocess.run([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", f"--user-data-dir={td}/u", "--no-pdf-header-footer", "--virtual-time-budget=10000",
                         f"--print-to-pdf={out}", f.as_uri()], check=True, capture_output=True, timeout=120)
 
 
@@ -200,7 +210,7 @@ def main(sp=None):
         ans += f"<p><b>等風險部位只能縮小差距。</b>{rp['from']} 年起回放，台股的震盪原本是美股的 {t['raw']} 倍，換算後仍有 {t['adj']} 倍。</p>"
 
     title = f"{month.year} 年 {month.month} 月"
-    css = f"""@page{{size:A4;margin:0}}*{{box-sizing:border-box}}body{{margin:0;color:{INK};font:11pt/1.7 "Noto Sans CJK TC","Noto Sans TC","PingFang TC",sans-serif;-webkit-print-color-adjust:exact}}
+    css = f"""@page{{size:A4;margin:0}}*{{box-sizing:border-box}}body{{margin:0;color:{INK};font:11pt/1.7 "FP TC","Noto Sans CJK TC","Noto Sans TC","PingFang TC",sans-serif;-webkit-print-color-adjust:exact}}
 .p{{width:210mm;height:297mm;padding:0 15mm;position:relative;break-after:page;overflow:hidden}}.p:last-child{{break-after:auto}}
 .hd{{background:{RED};margin:0 -15mm;padding:13mm 15mm 9mm}}.hd small{{font-size:10.5pt;font-weight:500}}h1{{font-size:25pt;line-height:1.25;margin:3mm 0 0;font-weight:900}}
 .rh{{padding:11mm 0 0;font-size:9.5pt;color:{MUTE};display:flex;justify-content:space-between}}
