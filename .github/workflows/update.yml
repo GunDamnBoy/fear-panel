@@ -36,17 +36,37 @@ jobs:
         with:
           python-version: '3.12'
       - if: steps.gate.outputs.skip != '1'
-        run: pip install "requests==2.34.2" "yfinance==1.6.0" pandas numpy
+        run: pip install "requests==2.34.2" "yfinance==1.6.0" pandas numpy exchange_calendars
       - name: build
         if: steps.gate.outputs.skip != '1'
         shell: bash
-        run: python build.py | tee -a "$GITHUB_STEP_SUMMARY"
+        # 缺資料時 build.py 會停下來，隔 10 分鐘再試，最多三次
+        run: |
+          ok=0
+          for i in 1 2 3; do
+            if python build.py | tee -a "$GITHUB_STEP_SUMMARY"; then ok=1; break; fi
+            echo "第 $i 次更新失敗，保留舊資料" | tee -a "$GITHUB_STEP_SUMMARY"
+            [ "$i" -lt 3 ] && sleep 600
+          done
+          [ "$ok" = 1 ]
+      # 加刊：出錯不影響每日更新，下一次更新會再試
+      - name: special
+        if: steps.gate.outputs.skip != '1'
+        continue-on-error: true
+        shell: bash
+        run: |
+          need=$(python special.py --check)
+          echo "加刊：$need" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ "$need" == 要出刊* ]]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+          fi
+          python special.py | tee -a "$GITHUB_STEP_SUMMARY"
       - name: commit
         if: steps.gate.outputs.skip != '1'
         run: |
           git config user.name "fear-panel-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data
+          mkdir -p reports && git add data reports
           git diff --cached --quiet && exit 0
           git commit -m "data: $(TZ=Asia/Taipei date +%F)"
           git pull --rebase -q && git push

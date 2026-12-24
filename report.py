@@ -3,6 +3,7 @@
 文字全部由規則產生：先回顧，再展望，最後寫什麼情況會改變看法。
 它不寫新聞和行情原因，那部分要由人補。
 用法：python report.py（需要 Google Chrome 和中文字型）
+加刊由 special.py 呼叫 main(sp)，沿用同一套版面。
 """
 import html
 import json
@@ -102,7 +103,19 @@ def month_facts(s, month):
             "days": int((d <= -10).sum()), "n": len(d), "start": float(dd[dd.index < cur.index[0]].iloc[-1])}
 
 
-def main():
+def print_pdf(doc, out):
+    out.parent.mkdir(exist_ok=True)
+    chrome = os.environ.get("CHROME") or next((c for c in ("google-chrome", "chromium", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome") if shutil.which(c)), None)
+    if not chrome:
+        sys.exit("找不到 Chrome，無法產生 PDF")
+    with tempfile.TemporaryDirectory() as td:
+        f = Path(td) / "r.html"
+        f.write_text(doc)
+        subprocess.run([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", f"--user-data-dir={td}/u", "--no-pdf-header-footer",
+                        f"--print-to-pdf={out}", f.as_uri()], check=True, capture_output=True, timeout=120)
+
+
+def main(sp=None):
     lt = json.loads((B.DATA / "latest.json").read_text())
     px = pd.read_csv(B.ROOT / "models" / "data" / "prices.csv", index_col=0, parse_dates=True).sort_index()
     R = {r["m"]: r for r in lt["markets"] if not r.get("missing")}
@@ -195,12 +208,12 @@ h2{{font-size:15pt;line-height:1.3;margin:7mm 0 2.5mm;font-weight:900}}p{{margin
 table{{width:100%;border-collapse:collapse;font-size:10.5pt}}th{{font-size:9pt;color:{MUTE};text-align:left;padding:1.2mm 1.5mm;border-bottom:1.5px solid {INK}}}td{{padding:2.3mm 1.5mm;border-top:1px solid {LINE}}}
 .n{{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}}td small{{color:{MUTE};font-size:9pt;margin-left:2.5mm}}.hot{{color:#b3261e;font-weight:700}}
 .g td{{padding:.8mm 1.5mm;font-size:9.5pt}}svg{{display:block;width:100%}}svg text{{font-size:11px;fill:{MUTE}}}svg .halo{{fill:#b3261e;stroke:#fff;stroke-width:4px;paint-order:stroke}}svg .lab{{fill:{INK};font-weight:700}}
-.two{{display:grid;grid-template-columns:1fr 1fr;gap:8mm}}.two h3{{font-size:11.5pt;margin:0 0 1mm}}
+.k td{{padding:1.35mm 1.5mm}}.s h2{{margin-top:4.5mm}}.s li{{margin-bottom:1.6mm}}.s .k td{{padding:1mm 1.5mm}}.s .hd{{padding:10mm 15mm 7mm}}.s .box{{margin-top:3mm;padding:3mm 5mm}}.s h1{{font-size:23pt}}.two{{display:grid;grid-template-columns:1fr 1fr;gap:8mm}}.two h3{{font-size:11.5pt;margin:0 0 1mm}}
 .box{{background:{SOFT};padding:4mm 5mm;margin-top:4mm}}.box ul{{margin:1mm 0 0;padding-left:5mm}}.box li{{margin:0 0 1mm}}
 .rg{{position:relative;height:3mm;background:{SOFT};min-width:44mm}}.rg i{{position:absolute;top:0;bottom:0}}.rg u{{position:absolute;left:50%;top:-1mm;bottom:-1mm;width:1px;background:{MUTE}}}.rg b{{position:absolute;top:.5mm;width:2mm;height:2mm;margin-left:-1mm;border-radius:50%;background:{INK}}}
 .cap{{font-size:9pt;color:{MUTE};margin:1mm 0 0}}.ft{{position:absolute;left:15mm;right:15mm;bottom:8mm;font-size:8.5pt;color:{MUTE};display:flex;justify-content:space-between;border-top:1px solid {LINE};padding-top:2mm}}"""
     foot = lambda n: f'<div class="ft"><span>資料：Yahoo Finance 指數收盤價，截至 {data_date:%Y-%m-%d}。僅供參考，不是投資建議。</span><span>{n} / 3</span></div>'
-    rh = f'<div class="rh"><span>恐懼面板月報</span><span>{title}</span></div>'
+    rh = f'<div class="rh"><span>恐懼面板{"加刊" if sp else "月報"}</span><span>{sp["date"] if sp else title}</span></div>'
     doc = f"""<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>恐懼面板月報 {title}</title><style>{css}</style><body>
 <div class="p"><div class="hd"><small>恐懼面板月報　{title}　台股與美股</small><h1>{head}</h1></div>
 <h2>三個看法</h2><ol>{views}</ol>
@@ -215,20 +228,29 @@ table{{width:100%;border-collapse:collapse;font-size:10.5pt}}th{{font-size:9pt;c
 <h2>對答案：60 個交易日前的範圍準不準</h2>{ans or '<p>目前沒有資料。</p>'}
 <div class="box"><b>使用限制</b><ul><li>模型只在壓力日（距一年高點跌 10% 以上）驗證過。其他時候僅供參考。</li><li>模型描述範圍，不判斷底部，也不是買賣訊號。</li><li>對答案是回放，模型設計時看過這段歷史，成績會偏好。</li></ul></div>{foot(3)}</div></body></html>"""
 
-    out = B.ROOT / "reports" / f"fear-{month}.pdf"
-    out.parent.mkdir(exist_ok=True)
-    chrome = os.environ.get("CHROME") or next((c for c in ("google-chrome", "chromium", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome") if shutil.which(c)), None)
-    if not chrome:
-        sys.exit("找不到 Chrome，無法產生 PDF")
-    with tempfile.TemporaryDirectory() as td:
-        f = Path(td) / "r.html"
-        f.write_text(doc)
-        subprocess.run([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", f"--user-data-dir={td}/u", "--no-pdf-header-footer",
-                        f"--print-to-pdf={out}", f.as_uri()], check=True, capture_output=True, timeout=120)
+    if sp:
+        doc = f"""<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>恐懼面板加刊 {sp['date']}</title><style>{css}</style><body>
+<div class="p s"><div class="hd"><small>恐懼面板加刊　{sp['date']}　台股與美股</small><h1>{sp['title']}</h1></div>
+<h2>為什麼出這份加刊</h2>{sp['why']}
+<h2>三個看法</h2><ol>{views}</ol>
+<h2>關鍵數字</h2><table class="k"><thead><tr><th></th><th class="n">台股</th><th class="n">美股</th></tr></thead><tbody>{key}</tbody></table>
+<p class="cap">小字是換算後的指數點位。日數都是交易日。等風險部位：美股放 100 元時，震盪比較接近的金額。</p>
+<div class="box"><b>什麼情況會改變看法</b><ul>{''.join(f'<li>{t}</li>' for t in trig)}</ul></div>{foot(1)}</div>
+<div class="p">{rh}<h2>回顧：以前發生同樣的事，後來怎麼走</h2>{sp['hist']}
+<h2>展望：接下來的範圍</h2><div class="two"><div><h3>台股</h3>{fan_chart(px['TW'], tw)}</div><div><h3>美股</h3>{fan_chart(px['US'], us)}</div></div>
+<p class="cap">黑線是近 90 個交易日的收盤價，右邊不照時間比例。短橫線：20 日內有一成機率跌得更低。紅柱：60 日後有八成機率落在這裡，圓點是中位數。中位數不是目標價。</p><div class="box"><b>使用限制</b><ul><li>模型描述範圍，不判斷底部，也不是買賣訊號。</li><li>歷史次數很少，只能當參考，不能當預測。</li></ul></div>{foot(2)}</div>
+<div class="p">{rh}<h2>全球對照：風險在哪裡</h2><table class="g"><thead><tr><th>市場</th><th class="n">距高點</th><th class="n">本月</th><th class="n">20 日再跌（一成機率）</th><th>60 日後範圍（−40% 到 +40%）</th><th></th><th class="n">等風險部位</th></tr></thead><tbody>{gt}</tbody></table>
+<h2>近一年距高點的跌幅</h2>{dd_svg}<p class="cap">紅色虛線是壓力區門檻 −10%。</p>{foot(3)}</div></body></html>"""
+
+    out = B.ROOT / "reports" / (f"special-{sp['date']}.pdf" if sp else f"fear-{month}.pdf")
+    print_pdf(doc, out)
+    if sp:
+        return f"reports/{out.name}"
     idx = B.DATA / "reports.json"
-    old = json.loads(idx.read_text())["reports"] if idx.exists() else []
+    old = json.loads(idx.read_text()) if idx.exists() else {}
     new = [{"month": str(month), "file": f"reports/{out.name}", "dataDate": str(data_date.date()), "headline": head}]
-    idx.write_text(json.dumps({"reports": sorted(new + [r for r in old if r["month"] != str(month)], key=lambda r: r["month"], reverse=True)}, ensure_ascii=False, indent=1))
+    old["reports"] = sorted(new + [r for r in old.get("reports", []) if r["month"] != str(month)], key=lambda r: r["month"], reverse=True)
+    idx.write_text(json.dumps(old, ensure_ascii=False, indent=1))
     print("月報", out.name, "｜", head)
 
 

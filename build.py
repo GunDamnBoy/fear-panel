@@ -7,6 +7,7 @@
 兩個新模型用 20 個指數訓練（和檢驗時相同），頁面顯示 16 個市場，加上費城半導體、那斯達克 100。
 
 2026-12-22 加入：還沒收盤的市場不採用盤中價、等風險部位、一週變化、警示。
+2026-12-25 加入：檢查交易日有沒有缺漏（gaps.py）、每日收盤紀錄 data/closes.csv。
 相關程式：replay.py（對答案）、report.py（每月 PDF）、clock/（Mac mini 準時觸發）。
 
 輸出：
@@ -28,6 +29,8 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
+
+import gaps
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
@@ -156,28 +159,36 @@ def last_quote(yf, tk):
         return None
 
 
-def previous_closes():
-    """上一次更新時每個市場的最後日期和收盤價。"""
-    f = DATA / "latest.json"
-    if not f.exists():
-        return {}
-    d = json.loads(f.read_text())
-    built = datetime.strptime(d["meta"]["built"], "%Y-%m-%d %H:%M").replace(tzinfo=TPE)
-    return {r["m"]: (pd.Timestamp(r["date"]), float(r["close"])) for r in d.get("markets", [])
-            if r.get("date") and closed(r["m"], r["date"], built)}   # 盤中記下的價格不算
-
-
-def fill_last(s, *candidates):
-    """台北清晨時，Yahoo 亞洲日線的最後一筆常是空值。依序用最新報價、上次紀錄補上。"""
-    for c in candidates:
-        if c and c[0] > s.index[-1] and abs(c[1] / s.iloc[-1] - 1) < JUMP:
-            s = pd.concat([s, pd.Series([c[1]], index=[c[0]])])
+def fill_last(s, quote):
+    """台北清晨時，Yahoo 亞洲日線的最後一筆常是空值，用最新報價補。中間缺的日子由 gaps.py 處理。"""
+    if quote and quote[0] > s.index[-1] and abs(quote[1] / s.iloc[-1] - 1) < JUMP:
+        return pd.concat([s, pd.Series([quote[1]], index=[quote[0]])])
     return s
+
+
+def to_series(df):
+    """yfinance 的表格轉成 日期→收盤價。"""
+    s = df["Close"]
+    if isinstance(s, pd.DataFrame):
+        s = s.iloc[:, 0]
+    s = s.dropna()
+    idx = pd.DatetimeIndex(s.index)
+    if idx.tz is not None:
+        idx = idx.tz_localize(None)
+    s.index = idx.normalize()
+    return s[~s.index.duplicated(keep="last")]
+
+
+def short_closes(m):
+    """Yahoo 短期日線。和長期日線是不同的查詢，長期漏掉時常常還在。"""
+    import yfinance as yf
+    tk = {k: t for k, t, _ in MARKETS + EXTRA}[m]
+    return to_series(yf.download(tk, period="1mo", progress=False, auto_adjust=False, threads=False)).to_dict()
 
 
 def fetch():
     import yfinance as yf
-    frames, failed, filled, prev = {}, [], [], previous_closes()
+    frames, failed, src = {}, [], {}
     for m, tk, _ in MARKETS + EXTRA:
         df = None
         for attempt in range(2):
@@ -192,26 +203,20 @@ def fetch():
         if df is None or df.empty:
             failed.append(m)
             continue
-        s = df["Close"]
-        if isinstance(s, pd.DataFrame):
-            s = s.iloc[:, 0]
-        s = s.dropna()
-        idx = pd.DatetimeIndex(s.index)
-        if idx.tz is not None:
-            idx = idx.tz_localize(None)
-        s.index = idx.normalize()
-        s = s[~s.index.duplicated(keep="last")]
+        s = to_series(df)
         n = len(s)
-        s = fill_last(s, last_quote(yf, tk), prev.get(m))
+        s = fill_last(s, last_quote(yf, tk))
         if len(s) > n:
-            filled.append(m)
+            src[(m, s.index[-1])] = "quote"
         frames[m] = s
         time.sleep(1)
-    print("用最新報價補上最後一天：", "、".join(NAME[m] for m in filled) or "無")
-    return pd.DataFrame(frames).sort_index(), failed
+    print("用最新報價補上最後一天：", "、".join(NAME[m] for m, _ in src) or "無")
+    if len(failed) * 2 >= len(MARKETS + EXTRA):
+        sys.exit(f"{len(failed)} 個市場抓不到，停止更新，保留舊資料")
+    return pd.DataFrame(frames).sort_index(), failed, src
 
 
-PRED_COLS = ["date", "market", "dd", "stress", "q10", "q50", "b10", "b50", "u10", "u50", "u90"]
+PRED_COLS = ["date", "market", "dd", "stress", "q10", "q50", "b10", "b50", "u10", "u50", "u90", "gap"]
 
 
 def load_predictions():
@@ -221,7 +226,9 @@ def load_predictions():
     p = pd.read_csv(f, dtype={"date": str})
     if "b10" not in p.columns:   # 改版前的紀錄全部是模型 B
         p = p.rename(columns={"q10": "b10", "q50": "b50"})
-    return p.reindex(columns=PRED_COLS)
+    p = p.reindex(columns=PRED_COLS)
+    p["gap"] = p["gap"].fillna(0).astype(int)
+    return p
 
 
 def pin(y, q, tau):
@@ -233,7 +240,7 @@ def tracking(px):
     """2027 年起：用實際走勢檢查過去的預測。只算壓力日、只算已經到期的預測。"""
     p = load_predictions()
     p["date"] = pd.to_datetime(p["date"])
-    p = p[(p["date"] >= TRACK_START) & (p["stress"] == 1)]
+    p = p[(p["date"] >= TRACK_START) & (p["stress"] == 1) & (p["gap"] == 0)]   # 缺資料那天的預測不列入成績
     down, up = [], []
     for m, g in p.groupby("market"):
         if m not in px:
@@ -262,6 +269,10 @@ def make_alerts(rows, px, preds):
         hit.setdefault(key, []).append(text or r["name"])
     for r in rows:
         if r.get("missing"):
+            continue
+        if r["gap"]:
+            add("gap", r, f'{r["name"]}缺 {"、".join(r["gap"])}')
+        if r["chg1"] is None:   # 前一個交易日的收盤價不明，不能判斷今天發生了什麼
             continue
         s = px[r["m"]].dropna()
         d = drawdown(s) * 100
@@ -292,13 +303,13 @@ def make_alerts(rows, px, preds):
                     break
     text = {"breach": ("hot", "跌破一成數字，比模型預期的更深："), "in": ("hot", "進入壓力區："), "deep": ("hot", "距一年高點再下一階："),
             "drop": ("hot", "單日跌幅超過 3%："), "wide": ("warn", "60 日後範圍一週內明顯變寬："),
-            "near": ("warn", "接近壓力區門檻 −10%："), "out": ("good", "離開壓力區：")}
-    return [{"level": text[k][0], "text": (text[k][1] + "、".join(hit[k])).replace("-", "−") if k != "breach"
+            "near": ("warn", "接近壓力區門檻 −10%："), "gap": ("warn", "收盤價有缺漏，相關數字先不顯示："), "out": ("good", "離開壓力區：")}
+    return [{"level": text[k][0], "text": (text[k][1] + "、".join(hit[k])).replace("-", "−") if k not in ("breach", "gap")
              else text[k][1] + "、".join(hit[k])} for k in text if k in hit]
 
 
-def build(px, failed, now=None):
-    now = now or datetime.now(TPE)
+def build(px, failed, now=None, src=None, missing=None):
+    now, src, missing = now or datetime.now(TPE), src or {}, missing or {}
     px, live = drop_open(px, now)
     panel = []
     for m in [m for m, _, _ in MARKETS if m in px]:   # 模型 B 維持原本 16 個市場
@@ -331,6 +342,9 @@ def build(px, failed, now=None):
         q10, q50 = float(down.loc[m, "q10"]), float(down.loc[m, "q50"])
         u10, u50, u90 = (float(up.loc[m, c]) for c in ("q10", "q50", "q90"))
         stress = bool(dd.iloc[-1] <= STRESS_DD)
+        lost = [d for d in missing.get(m, []) if d < last]        # 補不到的交易日
+        since = lambda n: any(d > s.index[-1 - n] for d in lost)  # 最近 n 筆之間有沒有缺
+        near = [d for d in lost if d > s.index[-1 - gaps.NEAR]]
         streak = 0
         for v in dd.iloc[::-1]:
             if v <= STRESS_DD:
@@ -341,10 +355,11 @@ def build(px, failed, now=None):
             "m": m, "name": name, "sector": m in sector, "ticker": tk, "date": str(last.date()),
             "close": round(float(s.iloc[-1]), 2),
             "gate": round(float(s.iloc[-252:].max()) * (1 + STRESS_DD), 2),   # 壓力區門檻換算成點位
-            "dd5": round(float(dd.iloc[-1] - dd.iloc[-1 - WEEK]) * 100, 2),
+            "gap": [f"{d:%m-%d}" for d in near + [d for d in missing.get(m, []) if d > last]],
+            "dd5": None if since(WEEK) else round(float(dd.iloc[-1] - dd.iloc[-1 - WEEK]) * 100, 2),
             "risk": round(float(width["US"] / width[m]) * 100),               # 等風險部位，美股 = 100
-            "wide5": round(float(width[m] / width5[m] - 1) * 100, 1),
-            "chg1": round(float(s.iloc[-1] / s.iloc[-2] - 1) * 100, 2) if len(s) > 1 else None,
+            "wide5": None if since(WEEK) else round(float(width[m] / width5[m] - 1) * 100, 1),
+            "chg1": None if since(1) else round(float(s.iloc[-1] / s.iloc[-2] - 1) * 100, 2),
             "dd": round(float(dd.iloc[-1]) * 100, 2),
             "stress": stress, "streak": streak,
             "q10": round(q10, 2), "q50": round(q50, 2),
@@ -355,7 +370,7 @@ def build(px, failed, now=None):
         pred_rows.append({"date": str(last.date()), "market": m, "dd": round(float(dd.iloc[-1]), 4),
                           "stress": int(stress), "q10": round(q10, 4), "q50": round(q50, 4),
                           "b10": round(b10, 4), "b50": round(b50, 4),
-                          "u10": round(u10, 4), "u50": round(u50, 4), "u90": round(u90, 4)})
+                          "u10": round(u10, 4), "u50": round(u50, 4), "u90": round(u90, 4), "gap": int(bool(near))})
 
     f = DATA / "predictions.csv"
     new, old = pd.DataFrame(pred_rows, columns=PRED_COLS), load_predictions()
@@ -380,6 +395,7 @@ def build(px, failed, now=None):
         "meta": {"built": now.strftime("%Y-%m-%d %H:%M"), "dataDate": data_date,
                  "failed": [NAME[m] for m in failed], "suspect": [NAME[m] for m in suspect],
                  "live": [NAME[m] for m in live],
+                 "gaps": {NAME[m]: [f"{d:%Y-%m-%d}" for d in v] for m, v in missing.items()},
                  "model": "down 8ff3238、up 6d48028", "horizon": HORIZON, "upHorizon": UP_HORIZON},
         "headline": headline, "nStress": len(hot), "nMarkets": len(MARKETS), "alerts": alerts, "markets": rows,
         "validation": {"period": "2010–2026", "markets": "印尼、以色列、台股電子",
@@ -401,6 +417,7 @@ def build(px, failed, now=None):
     days.insert(0, entry)
     idx_f.write_text(json.dumps({"checked": now.strftime("%Y-%m-%d"), "updated": now.strftime("%Y-%m-%d %H:%M"),
                                  "days": days[:60]}, ensure_ascii=False, indent=1))
+    gaps.save_log(DATA / "closes.csv", px, src)
     return latest
 
 
@@ -410,12 +427,17 @@ def main():
     a = ap.parse_args()
     DATA.mkdir(exist_ok=True)
     if a.csv:
-        px, failed = pd.read_csv(a.csv, index_col=0, parse_dates=True), []
+        px, failed, src, missing = pd.read_csv(a.csv, index_col=0, parse_dates=True), [], {}, {}
     else:
-        px, failed = fetch()
+        now = datetime.now(TPE)
+        px, failed, src = fetch()
+        px, filled, missing = gaps.complete(px, src, gaps.load_log(DATA / "closes.csv"), now, closed, JUMP, short_closes)
+        say = lambda t: "；".join(f'{NAME[m]} {"、".join(f"{d:%m-%d}" for d in v)}' for m, v in t.items()) or "無"
+        print("補上的缺日：", "；".join(f"{NAME[m]} {d:%m-%d}（{src[(m, d)]}）" for m, v in filled.items() for d in v) or "無")
+        print("補不到的缺日：", say(missing))
     if px.empty or "TW" not in px or "US" not in px:
         sys.exit("台股或美股抓不到，停止，不覆寫舊資料")
-    lt = build(px, failed)
+    lt = build(px, failed, src=src, missing=missing)
     print(lt["headline"], "｜資料日", lt["meta"]["dataDate"], "｜失敗", "、".join(lt["meta"]["failed"]) or "無",
           "｜可疑跳動", "、".join(lt["meta"]["suspect"]) or "無")
     print("還在交易，先用前一天收盤價：", "、".join(lt["meta"]["live"]) or "無")

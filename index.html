@@ -25,6 +25,8 @@ a{color:var(--emk)}
 .chip{font-size:13px;font-weight:700;padding:2px 9px;white-space:nowrap;border:1.5px solid #0b0b0b}
 .chip.ok{background:#0b0b0b;color:#fff}
 .top a.chip{text-decoration:none}
+.top a#sp{flex:none;background:#fff;white-space:normal}
+.top a#sp:hover{background:#0b0b0b}
 .top a.chip:hover{background:#0b0b0b;color:#fff}
 .chip.bad{background:#fff;color:#b3261e;border-color:#b3261e}
 h1{font-size:clamp(28px,4vw,44px);line-height:1.15;margin:16px 0 10px;font-weight:900;text-wrap:balance}
@@ -45,8 +47,8 @@ h2{font-size:24px;line-height:1.25;margin:0 0 6px;font-weight:900}
 .ch .chip{margin-left:auto}
 .card:not(.hot) .ch .chip{border-color:currentColor}
 .cb{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px}
-.big{display:flex;align-items:baseline;gap:10px}
-.big b{font-size:44px;line-height:1;font-weight:800}
+.big{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
+.big b{flex:none;font-size:44px;line-height:1;font-weight:800}
 .big span{font-size:14px;color:var(--mute)}
 .say{font-size:15px;line-height:1.7;margin:0}
 .say b{font-family:"Schibsted Grotesk","Noto Sans TC",sans-serif}
@@ -104,7 +106,7 @@ td.rk b{font-weight:800}
 details.yr{margin-top:14px;font-size:14px}details.yr summary{cursor:pointer;font-weight:700;padding:6px 0}
 details.yr table{max-width:420px}
 @media(max-width:860px){.duo{grid-template-columns:minmax(0,1fr)}.hide-s{display:none}}
-@media(max-width:480px){.br-s,.show-s{display:inline}.al li{padding:10px;font-size:15px}.ctl select{width:100%}.seg{width:100%}.seg button{flex:1}.stat div{padding:8px 9px}.stat b{font-size:20px}.two b{font-size:18px}.two div{padding:9px 9px}td,th{padding:7px 4px}table{font-size:14px}.tag{font-size:12px;padding:1px 5px}.big b{font-size:38px}}
+@media(max-width:480px){.br-s,.show-s{display:inline}.al li{padding:10px;font-size:15px}.ctl select{width:100%}.seg{width:100%}.seg button{flex:1}.stat div{padding:8px 9px}.stat b{font-size:20px}.two b{font-size:18px}.two div{padding:9px 9px}td,th{padding:7px 4px}table{font-size:14px}.tag{font-size:12px;padding:1px 5px}.big b{flex:none;font-size:38px}}
 </style>
 </head>
 <body>
@@ -115,6 +117,7 @@ details.yr table{max-width:420px}
     <span><b>恐懼面板</b></span>
     <span class="num" id="dd">讀取中…</span>
     <span class="sp"></span>
+    <a class="chip" id="sp" style="display:none" href="#"></a>
     <a class="chip" id="pdf" style="display:none" href="#">每月 PDF</a>
     <span class="chip" id="pill">讀取中</span>
   </div>
@@ -180,6 +183,8 @@ details.yr table{max-width:420px}
   <p id="v1"><b>再跌模型：過關，但證據偏弱。</b>讀取中…</p>
   <p id="v2"><b>60 日後模型：過關，證據較強。</b>讀取中…</p>
   <p id="trk"><b>上線後的實際追蹤。</b>讀取中…</p>
+  <p><b>加刊什麼時候出。</b>美股跌進壓力區，或台股、美股在壓力區裡又跌破一成數字。同一波下跌，同一個條件只出一次。2010 年起回放，平均一年約 2 次。</p>
+  <details class="yr" id="pdfs"></details>
   <ol>
     <li>兩個模型只在壓力日（跌幅超過一年高點 10%）驗證過。不在壓力區的市場用灰字，數字僅供參考。</li>
     <li>再跌的一成數字偏樂觀。檢驗時，實際跌破的比例是 13%，不是 10%。</li>
@@ -187,6 +192,7 @@ details.yr table{max-width:420px}
     <li>如果出現 2008 年那種連續崩跌，兩個模型都可能太樂觀。</li>
     <li id="rkn">等風險部位只能縮小差距，不能完全拉平。</li>
     <li>資料來源：Yahoo Finance 指數日收盤價。台北時間週二到週六 06:45 更新。還沒收盤的市場，先用前一個交易日的收盤價。</li>
+    <li>程式每天檢查有沒有漏掉交易日。漏掉時先用其他來源補；補不到就不顯示單日漲跌，並標出缺哪一天。</li>
   </ol>
 </div>
 </section>
@@ -211,7 +217,7 @@ function card(r){
     '<div><small>60 日後的報酬</small><b class="num">'+pc(r.u50)+'</b><em>中位數</em><b class="num">'+rng(r)+'</b><em>八成機率落在這裡</em></div></div>';
   var say=r.stress?'':'<p class="say dim">目前不在壓力區。模型只在壓力日驗證過，這裡僅供參考。</p>';
   return '<div class="card'+(r.stress?' hot':'')+'"><div class="ch"><span class="name">'+E(r.name)+'</span><span class="num">'+E(r.date)+'</span>'+st+'</div>'+
-    '<div class="cb"><div class="big"><b class="num">'+pc(r.dd)+'</b><span>距一年高點　前一日 '+pc(r.chg1)+'</span></div>'+
+    '<div class="cb"><div class="big"><b class="num">'+pc(r.dd)+'</b><span>距一年高點　前一日 '+(r.chg1==null&&(r.gap||[]).length?'—（缺 '+E(r.gap.join('、'))+'）':pc(r.chg1))+'</span></div>'+
     two+(r.risk==null?"":'<div class="fact"><span>等風險部位<br><b class="num">'+(r.m==="US"?"100（基準）":r.risk+"（美股＝100）")+'</b></span><span>壓力區門檻（一年高點 −10%）<br><b class="num">'+Math.round(r.gate).toLocaleString("en-US")+' 點</b></span></div>')+say+spark(r.spark)+'</div></div>';
 }
 function rng(r){return r.u10==null?"—":f(r.u10,0)+"～"+(r.u90>0?"+":"")+f(r.u90,0)+"%";}
@@ -224,7 +230,7 @@ function pt(v){return v==null?"—":(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(1
 function row(r){
   if(r.missing) return '<tr><td>'+E(r.name)+'</td><td colspan="8" class="dim">資料抓取失敗</td></tr>';
   var d=r.stress?'':' dim';
-  return '<tr title="資料日 '+E(r.date)+(r.stress?"，壓力區第 "+r.streak+" 天":"")+'"><td><b>'+E(r.name)+'</b></td><td class="n'+(r.stress?' hotn':'')+'">'+pc(r.dd)+'</td>'+
+  return '<tr title="資料日 '+E(r.date)+(r.stress?"，壓力區第 "+r.streak+" 天":"")+'"><td><b>'+E(r.name)+'</b>'+((r.gap||[]).length?' <span class="tag">缺 '+E(r.gap.join("、"))+'</span>':'')+'</td><td class="n'+(r.stress?' hotn':'')+'">'+pc(r.dd)+'</td>'+
     '<td class="n hide-s">'+pt(r.dd5)+'</td>'+
     '<td class="n hide-s'+d+'">'+f(r.q50)+'%</td><td class="n'+d+'">'+f(r.q10)+'%</td>'+
     '<td class="hide-s">'+rbar(r)+'</td><td class="n'+d+'">'+rng(r)+'</td><td class="n rk"><b>'+(r.risk==null?"—":r.risk)+'</b></td></tr>';
@@ -288,8 +294,12 @@ async function loadRP(){
   }catch(e){ document.getElementById("rs").innerHTML="<div>對答案資料讀取失敗："+E(e.message)+"</div>"; }
 }
 async function loadPDF(){
-  try{ var q=await fetch("data/reports.json?t="+Date.now()); if(!q.ok) return; var a=(await q.json()).reports||[]; if(!a.length) return;
-    var p=document.getElementById("pdf"); p.href=a[0].file; p.textContent=a[0].month.replace("-"," 年 ")+" 月 PDF"; p.style.display=""; }catch(e){}
+  try{ var q=await fetch("data/reports.json?t="+Date.now()); if(!q.ok) return; var j=await q.json(), a=j.reports||[], s=j.specials||[];
+    if(a.length){var p=document.getElementById("pdf"); p.href=a[0].file; p.textContent=a[0].month.replace("-"," 年 ")+" 月 PDF"; p.style.display="";}
+    if(s.length&&(Date.now()-Date.parse(s[0].dataDate+"T00:00:00+08:00"))/864e5<=30){var x=document.getElementById("sp"); x.href=s[0].file; x.textContent="加刊 "+s[0].dataDate.slice(5)+"："+s[0].headline; x.style.display="";}
+    var li=s.map(function(r){return [r.dataDate,"加刊 "+r.dataDate+"："+r.headline,r.file];}).concat(a.map(function(r){return [r.dataDate,"月報 "+r.month+"："+r.headline,r.file];})).sort(function(m,n){return m[0]<n[0]?1:-1;});
+    if(li.length) document.getElementById("pdfs").innerHTML="<summary>歷次 PDF（"+li.length+"）</summary><ul>"+li.map(function(r){return '<li><a href="'+E(r[2])+'">'+E(r[1])+"</a></li>";}).join("")+"</ul>";
+  }catch(e){}
 }
 function stale(msg){var s=document.getElementById("stale");s.textContent=msg;s.style.display="block";}
 (async function(){

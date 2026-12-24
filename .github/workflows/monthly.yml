@@ -23,12 +23,19 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: pip install "requests==2.34.2" "yfinance==1.6.0" pandas numpy
+      - run: pip install "requests==2.34.2" "yfinance==1.6.0" pandas numpy exchange_calendars
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
       - name: build
         shell: bash
         run: |
-          python build.py | tee -a "$GITHUB_STEP_SUMMARY"
+          python gaps.py --probe | tee -a "$GITHUB_STEP_SUMMARY"
+          ok=0
+          for i in 1 2 3; do
+            if python build.py | tee -a "$GITHUB_STEP_SUMMARY"; then ok=1; break; fi
+            echo "第 $i 次更新失敗，保留舊資料" | tee -a "$GITHUB_STEP_SUMMARY"
+            [ "$i" -lt 3 ] && sleep 600
+          done
+          [ "$ok" = 1 ]
           python replay.py | tee -a "$GITHUB_STEP_SUMMARY"
           python report.py | tee -a "$GITHUB_STEP_SUMMARY"
       - name: commit
