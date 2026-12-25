@@ -14,6 +14,7 @@
 """
 import json
 import sys
+from datetime import datetime
 
 import numpy as np
 import pandas as pd
@@ -134,14 +135,21 @@ def history(px, key):
             f"<table class='g'><thead><tr><th>觸發日（最近 {min(8, len(t))} 波）</th><th class='n'>當時距高點</th><th class='n'>20 日內最深再跌</th><th class='n'>60 日後報酬</th></tr></thead><tbody>{rows}</tbody></table>")
 
 
+def today():
+    return datetime.now(B.TPE).strftime("%Y-%m-%d")
+
+
 def sync_index(rep):
-    """加刊當天，在 daily-desk 讀的索引裡加一句。每次更新都重做，因為 build.py 會重寫索引。"""
+    """出刊當天，在 daily-desk 讀的索引裡加一句。每次更新都重做，因為 build.py 會重寫索引。
+
+    看出刊日（issued），不看資料日：隔天所有市場都休市時，資料日不變，只看資料日會多顯示一天。
+    """
     f, sp = B.DATA / "index.json", rep.get("specials", [])
     if not sp:
         return
     d = json.loads(f.read_text())
     day, text = d["days"][0], "已出加刊：" + sp[0]["headline"]
-    if sp[0]["dataDate"] == day["date"] and text not in day.get("alerts", []):
+    if sp[0].get("issued") == today() and text not in day.get("alerts", []):
         day["alerts"] = [text] + day.get("alerts", [])
         f.write_text(json.dumps(d, ensure_ascii=False, indent=1))
 
@@ -166,7 +174,7 @@ def main():
         old = rep.get("specials", [])
         trig = {k: v for x in old if x["dataDate"] == date for k, v in x["triggers"].items()}   # 同一天重出，保留先前的觸發紀錄
         trig.update({k: str(t.date()) for k, t, _ in items})
-        rep["specials"] = [{"dataDate": date, "file": file, "headline": title, "triggers": trig}] + [x for x in old if x["dataDate"] != date]
+        rep["specials"] = [{"dataDate": date, "file": file, "headline": title, "issued": today(), "triggers": trig}] + [x for x in old if x["dataDate"] != date]
         (B.DATA / "reports.json").write_text(json.dumps(rep, ensure_ascii=False, indent=1))
         print("加刊", file, "｜", title)
     sync_index(rep)

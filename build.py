@@ -262,8 +262,31 @@ def tracking(px):
     return out
 
 
-def make_alerts(rows, px, preds):
-    """把今天的變化寫成警示。只看最新一個交易日發生的事，同類合併成一句。"""
+def mark_new(rows, old, now):
+    """記下每個市場這一天的收盤價是哪天第一次出現（seen）。只有第一次出現的那天才發警示。
+
+    用「哪天出現」而不是「和上次更新比」：同一天重跑（例如每月 1 日的月報）時，警示才不會被洗掉。
+    上次因為缺資料沒算漲跌、這次補齊了，也當成第一次出現。
+    """
+    f, today = DATA / "latest.json", now.strftime("%Y-%m-%d")
+    prev = json.loads(f.read_text()) if f.exists() else {}
+    last = {r["m"]: r for r in prev.get("markets", []) if r.get("date")}
+    had = set(zip(old["market"], old["date"].astype(str)))   # 預測紀錄裡有，代表以前就出現過
+    for r in rows:
+        if r.get("missing"):
+            continue
+        p = last.get(r["m"])
+        if (r["m"], r["date"]) not in had:
+            r["seen"] = today
+        elif p and p["date"] == r["date"]:
+            late = p.get("chg1") is None and r["chg1"] is not None
+            r["seen"] = today if late else p.get("seen", prev["meta"]["built"][:10])
+        else:
+            r["seen"] = ""
+
+
+def make_alerts(rows, px, preds, today):
+    """把今天的變化寫成警示。只看這次才出現的收盤價，休市的市場不重複；同類合併成一句。"""
     hit = {}
     def add(key, r, text=None):
         hit.setdefault(key, []).append(text or r["name"])
@@ -273,6 +296,8 @@ def make_alerts(rows, px, preds):
         if r["gap"]:
             add("gap", r, f'{r["name"]}缺 {"、".join(r["gap"])}')
         if r["chg1"] is None:   # 前一個交易日的收盤價不明，不能判斷今天發生了什麼
+            continue
+        if r["seen"] != today:   # 休市，收盤價以前就看過了
             continue
         s = px[r["m"]].dropna()
         d = drawdown(s) * 100
@@ -374,12 +399,13 @@ def build(px, failed, now=None, src=None, missing=None):
 
     f = DATA / "predictions.csv"
     new, old = pd.DataFrame(pred_rows, columns=PRED_COLS), load_predictions()
+    mark_new(rows, old, now)
     if len(old):   # 還沒收盤的日子不該有紀錄；有的話是舊版用盤中價寫的，刪掉
         old = old[[m not in CLOSE or closed(m, d, now) for m, d in zip(old["market"], old["date"])]]
         new = pd.concat([old, new]).drop_duplicates(["date", "market"], keep="last")
     new = new.sort_values(["date", "market"])
     new.to_csv(f, index=False)
-    alerts = make_alerts(rows, px, new)
+    alerts = make_alerts(rows, px, new, now.strftime("%Y-%m-%d"))
 
     hot = [r for r in rows if r.get("stress") and not r["sector"]]
     hot.sort(key=lambda r: r["dd"])
