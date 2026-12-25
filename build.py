@@ -262,13 +262,24 @@ def tracking(px):
     return out
 
 
-def mark_new(rows, old, now):
-    """記下每個市場這一天的收盤價是哪天第一次出現（seen）。只有第一次出現的那天才發警示。
+def alert_until(now):
+    """這次才出現的消息要顯示到哪一天：下一次早上更新（週二到週六 06:45）那天為止。
 
-    用「哪天出現」而不是「和上次更新比」：同一天重跑（例如每月 1 日的月報）時，警示才不會被洗掉。
+    中午前出現的，顯示到當天。中午後出現的（收盤後手動更新、月報延遲），隔天早上還要看得到。
+    """
+    d = now.date() if now.hour < 12 else now.date() + timedelta(days=1)
+    while d.weekday() not in (1, 2, 3, 4, 5):   # 週日、週一早上不更新
+        d += timedelta(days=1)
+    return d.strftime("%Y-%m-%d")
+
+
+def mark_new(rows, old, now):
+    """記下每個市場這一天的收盤價，警示要顯示到哪一天（until）。過了那天就不再發，休市才不會重複。
+
+    同一天重跑（例如每月 1 日的月報）時沿用原本的日期，警示不會被洗掉。
     上次因為缺資料沒算漲跌、這次補齊了，也當成第一次出現。
     """
-    f, today = DATA / "latest.json", now.strftime("%Y-%m-%d")
+    f, until = DATA / "latest.json", alert_until(now)
     prev = json.loads(f.read_text()) if f.exists() else {}
     last = {r["m"]: r for r in prev.get("markets", []) if r.get("date")}
     had = set(zip(old["market"], old["date"].astype(str)))   # 預測紀錄裡有，代表以前就出現過
@@ -277,19 +288,20 @@ def mark_new(rows, old, now):
             continue
         p = last.get(r["m"])
         if (r["m"], r["date"]) not in had:
-            r["seen"] = today
+            r["until"] = until
         elif p and p["date"] == r["date"]:
             late = p.get("chg1") is None and r["chg1"] is not None
-            r["seen"] = today if late else p.get("seen", prev["meta"]["built"][:10])
+            r["until"] = until if late else p.get("until", p.get("seen", prev["meta"]["built"][:10]))
         else:
-            r["seen"] = ""
+            r["until"] = ""
 
 
 def make_alerts(rows, px, preds, today):
     """把今天的變化寫成警示。只看這次才出現的收盤價，休市的市場不重複；同類合併成一句。"""
-    hit = {}
+    hit, who = {}, {}
     def add(key, r, text=None):
         hit.setdefault(key, []).append(text or r["name"])
+        who.setdefault(key, []).append(r["name"])
     for r in rows:
         if r.get("missing"):
             continue
@@ -297,7 +309,7 @@ def make_alerts(rows, px, preds, today):
             add("gap", r, f'{r["name"]}缺 {"、".join(r["gap"])}')
         if r["chg1"] is None:   # 前一個交易日的收盤價不明，不能判斷今天發生了什麼
             continue
-        if r["seen"] != today:   # 休市，收盤價以前就看過了
+        if r["until"] < today:   # 休市，收盤價以前就看過了
             continue
         s = px[r["m"]].dropna()
         d = drawdown(s) * 100
@@ -329,8 +341,19 @@ def make_alerts(rows, px, preds, today):
     text = {"breach": ("hot", "跌破一成數字，比模型預期的更深："), "in": ("hot", "進入壓力區："), "deep": ("hot", "距一年高點再下一階："),
             "drop": ("hot", "單日跌幅超過 3%："), "wide": ("warn", "60 日後範圍一週內明顯變寬："),
             "near": ("warn", "接近壓力區門檻 −10%："), "gap": ("warn", "收盤價有缺漏，相關數字先不顯示："), "out": ("good", "離開壓力區：")}
-    return [{"level": text[k][0], "text": (text[k][1] + "、".join(hit[k])).replace("-", "−") if k not in ("breach", "gap")
-             else text[k][1] + "、".join(hit[k])} for k in text if k in hit]
+    # 負號統一用「−」；breach 和 gap 的內容有日期，連字號不能換
+    show = lambda k, t: t if k in ("breach", "gap") else t.replace("-", "−")
+    return [{"level": text[k][0], "kind": k, "items": {m: show(k, t) for m, t in zip(who[k], hit[k])},
+             "text": text[k][1] + show(k, "、".join(hit[k]))} for k in text if k in hit]
+
+
+def merge_log(old, alerts):
+    """把這一天出現過的警示累積起來：{警示種類: {市場: 內容}}。同一市場重算時用新的內容。"""
+    log = {k: dict(v) for k, v in (old or {}).items()}
+    for a in alerts:
+        if a["kind"] != "gap":   # 缺資料是暫時的狀態，補齊後就不成立，不留紀錄
+            log.setdefault(a["text"].split("：")[0], {}).update(a["items"])
+    return log
 
 
 def build(px, failed, now=None, src=None, missing=None):
@@ -439,6 +462,8 @@ def build(px, failed, now=None, src=None, missing=None):
              "stress": [r["name"] for r in hot], "alerts": [a["text"] for a in alerts],
              **{k: {c: r.get(c) for c in ("dd", "stress", "q10", "q50", "u10", "u50", "u90", "risk")}
                 for k, r in (("tw", tw), ("us", us))}}
+    same = next((d for d in days if d.get("date") == data_date), {})
+    entry["log"] = merge_log(same.get("log"), alerts)   # 休市那天資料日不變，舊警示仍留在這裡
     days = [d for d in days if d.get("date", "") < data_date]
     days.insert(0, entry)
     idx_f.write_text(json.dumps({"checked": now.strftime("%Y-%m-%d"), "updated": now.strftime("%Y-%m-%d %H:%M"),
