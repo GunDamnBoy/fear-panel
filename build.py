@@ -273,6 +273,20 @@ def alert_until(now):
     return d.strftime("%Y-%m-%d")
 
 
+def keep_first(old, new):
+    """合併預測紀錄。開始計算成績（TRACK_START）以後，同一市場同一天只留第一次寫下的預測。
+
+    重跑和休市期間的更新都不能改寫，只有「缺資料」的註記可以補上。之前的日子照舊用最新結果。
+    """
+    key = ["date", "market"]
+    allp = pd.concat([old, new])
+    allp["flag"] = allp.groupby(key)["gap"].transform("max")
+    late = allp["date"] >= TRACK_START
+    before = allp[~late].drop_duplicates(key, keep="last")
+    after = allp[late].drop_duplicates(key, keep="first")
+    return pd.concat([before, after.assign(gap=after["flag"])]).drop(columns="flag")
+
+
 def mark_new(rows, old, now):
     """記下每個市場這一天的收盤價，警示要顯示到哪一天（until）。過了那天就不再發，休市才不會重複。
 
@@ -425,7 +439,7 @@ def build(px, failed, now=None, src=None, missing=None):
     mark_new(rows, old, now)
     if len(old):   # 還沒收盤的日子不該有紀錄；有的話是舊版用盤中價寫的，刪掉
         old = old[[m not in CLOSE or closed(m, d, now) for m, d in zip(old["market"], old["date"])]]
-        new = pd.concat([old, new]).drop_duplicates(["date", "market"], keep="last")
+        new = keep_first(old, new)
     new = new.sort_values(["date", "market"])
     new.to_csv(f, index=False)
     alerts = make_alerts(rows, px, new, now.strftime("%Y-%m-%d"))
