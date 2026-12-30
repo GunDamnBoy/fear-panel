@@ -1,0 +1,12 @@
+/* 2026-12-30 改版：下半頁換色與字型。版面與程式沿用原本的 */
+:root{--k:23,2,8;--fg:#fff1ec;--hot:#ffb98f;--bg:light-dark(#ffecea,#1c040a);--ink:light-dark(#3a0711,#fff0ec);--mute:light-dark(#7d4148,#e0aaa8);--line:light-dark(#f0c3c0,#4a1520);--card:light-dark(#fff7f6,#260710);--soft:light-dark(#fbdcd9,#360d18);--warnc:light-dark(#b3131f,#ff9b8f);--emk:light-dark(#a3121f,#ffb3a6)}
+body{line-height:1.75}.band{padding:clamp(44px,5.4vw,92px) var(--gx)}.wrap{max-width:1440px}h2,.name{font-family:var(--d);font-weight:900;letter-spacing:-.045em}.band h2{font-size:clamp(27px,3vw,50px);line-height:1.16;margin-bottom:10px}
+.num,td.n,th.n,.say b,.plot text{font-family:"Noto Sans TC",sans-serif}
+.top{background:rgb(23,2,8);color:#fff1ec;padding-top:28px;padding-bottom:28px}.top a{color:#fff1ec}.top h1,.top .kpi{display:none}.top .lead{margin-top:14px;max-width:44em;font-size:16px}
+.chip{border:1px solid currentColor;font-weight:500;padding:4px 12px}.chip.ok{background:none;color:inherit}.top a.chip:hover,.top a#sp:hover{background:#fff1ec;color:#3a0711}.top a#sp{background:none}.card.hot .chip.ok{background:#3a0711;color:#fff1ec;border-color:#3a0711}
+.top+section{padding-top:clamp(52px,6vw,104px)!important}
+.card{border:0;border-top:1.5px solid var(--ink);background:none}.ch,.card.hot .ch{background:none;color:inherit;padding:14px 0 6px}.name{font-size:26px}.cb{padding:8px 0 0}.duo{gap:clamp(30px,4.6vw,84px)}
+.big b,.stat b,.two b{font-family:var(--n);font-weight:500;font-optical-sizing:none;letter-spacing:-.02em;font-variant-numeric:lining-nums}.big b{font-size:clamp(72px,8vw,136px);font-variation-settings:"opsz" 9;line-height:.95}.stat b{font-size:clamp(36px,4vw,64px);line-height:1.1;font-variation-settings:"opsz" 11}.two b{font-size:clamp(28px,2.6vw,42px);line-height:1.15;margin-top:6px;font-variation-settings:"opsz" 11}
+.two,.stat{background:none;border:0;gap:0 clamp(18px,2.4vw,40px)}.two div,.stat div{background:none;padding:10px 0;border-top:1px solid var(--line)}.al{border:0;border-top:1.5px solid var(--ink)}.al li{padding:14px 0;font-size:17px}.ctl select,.ctl button{border-width:1px;background:none}.ctl select{background:var(--card)}
+td{padding:11px 8px}.rg i{opacity:.35}.note{border-top:0}.note p{max-width:78ch}:focus-visible{outline-color:#ff8a5c}
+@media(max-width:480px){.big b{font-size:68px}.two b{font-size:26px}.stat b{font-size:32px}}
