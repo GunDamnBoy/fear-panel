@@ -108,11 +108,11 @@ details.yr table{max-width:420px}
 @media(max-width:860px){.duo{grid-template-columns:minmax(0,1fr)}.hide-s{display:none}}
 @media(max-width:480px){.br-s,.show-s{display:inline}.al li{padding:10px;font-size:15px}.ctl select{width:100%}.seg{width:100%}.seg button{flex:1}.stat div{padding:8px 9px}.stat b{font-size:20px}.two b{font-size:18px}.two div{padding:9px 9px}td,th{padding:7px 4px}table{font-size:14px}.tag{font-size:12px;padding:1px 5px}.big b{flex:none;font-size:38px}}
 </style>
-<link rel="stylesheet" href="stage.css?v=1"><link rel="stylesheet" href="skin.css?v=1"><meta name="theme-color" content="#ee3a3f">
+<link rel="stylesheet" href="stage.css?v=2"><link rel="stylesheet" href="skin.css?v=1"><meta name="theme-color" content="#ee3a3f">
 </head>
 <body>
 <!-- 2026-12-30 改版：首屏「深海」。stage.css、stage.js 是共用鏡頭，scene.js 是造型，skin.css 是下半頁外觀 -->
-<section class="s-stage" aria-label="恐懼面板總覽"><div class="s-view hero" id="sview"><canvas role="img" aria-label="一片深海。水面是一年高點，每個光點是一個市場，沉得愈深代表跌得愈多。"></canvas></div>
+<section class="s-stage" aria-label="恐懼面板總覽"><div class="s-view k-hero" id="sview"><canvas role="img" aria-label="一片深海。水面是一年高點，每個光點是一個市場，沉得愈深代表跌得愈多。"></canvas></div>
 <div class="s-steps">
 <div class="s-step" data-k="hero"><div class="s-top"><span class="s-mark">恐懼面板</span><nav><a href="#s-time">過去 120 天</a><a href="#s-tw">台股</a><a href="#s-us">美股</a><a href="#full">全部市場</a><a href="#ans">對答案</a></nav></div>
 <h2 class="s-h1" id="h1"><span>讀取中</span></h2><div class="s-ld"><p><span id="lead"></span><small id="date"></small></p><div class="s-big"><b class="s-n" id="big">—</b><span id="bigt"></span></div></div></div>
@@ -353,7 +353,7 @@ function stale(msg){var s=document.getElementById("stale");s.textContent=msg;s.s
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="stage.js?v=1"></script>
-<script src="scene.js?v=1"></script>
+<script src="stage.js?v=2"></script>
+<script src="scene.js?v=2"></script>
 </body>
 </html>

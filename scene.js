@@ -1,6 +1,6 @@
 /* 首屏「深海」：水面是一年高點，光點是市場，沉得愈深跌得愈多。只讀 data/latest.json，不影響模型與數字 */
 "use strict";
-jget('data/latest.json').then(D=>{
+{const{$s,esc,cnq,sgn,headline,jget,Stage,Range}=KB;jget('data/latest.json').then(D=>{
 const M=(D.markets||[]).filter(m=>!m.missing&&m.dd!=null&&(m.spark||[]).length>1),by=Object.fromEntries(M.map(m=>[m.m,m])),tw=by.TW,us=by.US,ns=D.nStress,cty=M.filter(m=>!m.sector),n=Math.min(...M.map(m=>m.spark.length));
 const pp=(v,d=1)=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d)+'%';
 headline($s('h1'),ns?`${cnq(ns)}個市場，在壓力區`:'沒有市場在壓力區');$s('h1').className='s-h1';
@@ -37,3 +37,4 @@ const S=Stage({bg:[[0,'#170207'],[1,'#0b0004']],pr:[2,1.75],poses:{
 function po(id,m){const a=(S&&S.S?S.S.at(id):[0,0,0]);return m?{p:[a[0]+2.6,a[1]+1.5,a[2]+11],t:[a[0],a[1]-.4,a[2]],s:[.42,.28],f:33,sel:1,lit:.3}:{p:[a[0]+3,a[1]+1.6,a[2]+8.6],t:[a[0],a[1]-.5,a[2]],s:[.64,.46],f:31,sel:1,lit:.3}}
 const rg=Range('rg',n-1,70,i=>{day=+i;const k=n-1-day,c=cty.filter(m=>at(m,day)<=-10).length;$s('rd').textContent=k?k:'今天';$s('rds').textContent=k?'個交易日前':'最新收盤';$s('rc').textContent=c+'／'+cty.length;S&&S.dirty()});rg.set(n-1);
 }).catch(e=>{$s('h1').innerHTML='<span>資料讀取失敗，</span><span>請重新整理。</span>';document.documentElement.classList.add('s-nogl');console.error(e)});
+}

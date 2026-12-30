@@ -1,5 +1,6 @@
 /* 首屏共用的鏡頭（2026-12-30 改版）：three.js 場景、捲動換鏡、標籤、減少動態。造型在各站的 scene.js */
 "use strict";
+const KB=(()=>{
 const $s=i=>document.getElementById(i),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cnum=n=>n>=0&&n<=10?'零一二三四五六七八九十'[n]:String(n),cnq=n=>n===2?'兩':cnum(n),mdz=s=>`${+s.slice(5,7)} 月 ${+s.slice(8,10)} 日`,plain=s=>String(s==null?'':s).replace(/<[^>]*>/g,'');
 const sgn=t=>{t=String(t).replace(/^-/,'−');return/^[+−]/.test(t)?`<i class="s-sg">${t[0]}</i>${esc(t.slice(1))}`:esc(t)};
@@ -9,7 +10,7 @@ const jget=async u=>{const r=await fetch(u+(u.includes('?')?'&':'?')+'t='+Date.n
 function Stage(o){
 const view=$s('sview'),cv=view.querySelector('canvas'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,st=[...document.querySelectorAll('.s-step')],K=st.map(e=>e.dataset.k);let api=null,k0='';
 const fail=e=>{document.documentElement.classList.add('s-nogl');console.warn('沒有 3D：',e&&e.message||e)};
-function scroll(){const y=scrollY-view.parentNode.offsetTop,vh=view.clientHeight,c=st.map(e=>e.offsetTop+e.offsetHeight-vh);let i=0;while(i<c.length-1&&y>=c[i+1])i++;const j=Math.min(i+1,c.length-1),u=j===i?0:Math.min(1,Math.max(0,((y-c[i])/(c[j]-c[i])-.14)/.72)),k=K[u<.5?i:j];api&&api.go(K[i],K[j],u);if(k!==k0){k0=k;view.className='s-view '+k;o.onStep&&o.onStep(k);api&&api.step(k)}}
+function scroll(){const y=scrollY-view.parentNode.offsetTop,vh=view.clientHeight,c=st.map(e=>e.offsetTop+e.offsetHeight-vh);let i=0;while(i<c.length-1&&y>=c[i+1])i++;const j=Math.min(i+1,c.length-1),u=j===i?0:Math.min(1,Math.max(0,((y-c[i])/(c[j]-c[i])-.14)/.72)),k=K[u<.5?i:j];api&&api.go(K[i],K[j],u);if(k!==k0){k0=k;view.className='s-view k-'+k;o.onStep&&o.onStep(k);api&&api.step(k)}}
 addEventListener('scroll',scroll,{passive:true});addEventListener('resize',scroll);
 try{if(!window.THREE)throw Error('three.js 沒有載入');api=make()}catch(e){fail(e)}setTimeout(scroll,0);return api||{ctx:null,dirty(){}};
 function make(){
@@ -35,3 +36,4 @@ return{ctx:cx,S,dirty(){dirty=true},step(k){cx.k=k;dirty=true;S.step&&S.step(k)}
 /* 拖曳條與播放鈕：range('id', 最大值, 每格毫秒, 變更時) */
 function Range(id,max,ms,fn){const b=$s(id),r=b.querySelector('input'),p=b.querySelector('button');let tm=0;r.max=max;const ic=d=>p.querySelector('svg').innerHTML=`<path d="${d}"/>`,stop=()=>{clearInterval(tm);tm=0;p.setAttribute('aria-label','播放');ic('M5 3l12 7-12 7z')},set=v=>{r.value=v;fn(v)};
  p.addEventListener('click',()=>{if(tm)return stop();if(+r.value>=max)set(0);p.setAttribute('aria-label','暫停');ic('M4 3h4v14H4zM12 3h4v14h-4z');tm=setInterval(()=>{+r.value<max?set(+r.value+1):stop()},ms)});r.addEventListener('input',()=>{stop();fn(+r.value)});return{set,stop}}
+return{$s,esc,cnum,cnq,mdz,plain,sgn,headline,jget,Stage,Range}})();
