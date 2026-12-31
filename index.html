@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>恐懼面板</title>
+<title>測深 Fathom｜市場壓力監測</title>
+<meta name="apple-mobile-web-app-title" content="測深">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3CclipPath id='c'%3E%3Crect width='64' height='64' rx='14'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Cpath d='M0 0h64v64H0z' fill='%238c0f1d'/%3E%3Cpath d='M0 22h64v42H0z' fill='%231c0206'/%3E%3Cpath d='M0 20q8-6 16 0t16 0 16 0 16 0' fill='none' stroke='%23ff8f8f' stroke-width='4.5'/%3E%3Cpath d='M32 22v20' stroke='%23fff' stroke-width='4'/%3E%3Ccircle cx='32' cy='46' r='8.5' fill='%23fff'/%3E%3C/g%3E%3C/svg%3E"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@900&family=Bodoni+Moda:opsz,wght@6..96,500&display=swap" rel="stylesheet">
@@ -109,13 +110,13 @@ details.yr table{max-width:420px}
 @media(max-width:860px){.duo{grid-template-columns:minmax(0,1fr)}.hide-s{display:none}}
 @media(max-width:480px){.br-s,.show-s{display:inline}.al li{padding:10px;font-size:15px}.ctl select{width:100%}.seg{width:100%}.seg button{flex:1}.stat div{padding:8px 9px}.stat b{font-size:20px}.two b{font-size:18px}.two div{padding:9px 9px}td,th{padding:7px 4px}table{font-size:14px}.tag{font-size:12px;padding:1px 5px}.big b{flex:none;font-size:38px}}
 </style>
-<link rel="stylesheet" href="stage.css?v=2"><link rel="stylesheet" href="skin.css?v=1"><meta name="theme-color" content="#ee3a3f">
+<link rel="stylesheet" href="stage.css?v=3"><link rel="stylesheet" href="skin.css?v=1"><meta name="theme-color" content="#ee3a3f">
 </head>
 <body>
 <!-- 2026-12-30 改版：首屏「深海」。stage.css、stage.js 是共用鏡頭，scene.js 是造型，skin.css 是下半頁外觀 -->
-<section class="s-stage" aria-label="恐懼面板總覽"><div class="s-view k-hero" id="sview"><canvas role="img" aria-label="一片深海。水面是一年高點，每個光點是一個市場，沉得愈深代表跌得愈多。"></canvas></div>
+<section class="s-stage" aria-label="測深總覽"><div class="s-view k-hero" id="sview"><canvas role="img" aria-label="一片深海。水面是一年高點，每個光點是一個市場，沉得愈深代表跌得愈多。"></canvas></div>
 <div class="s-steps">
-<div class="s-step" data-k="hero"><div class="s-top"><span class="s-mark">恐懼面板</span><nav><a href="#s-time">過去 120 天</a><a href="#s-tw">台股</a><a href="#s-us">美股</a><a href="#full">全部市場</a><a href="#ans">對答案</a></nav></div>
+<div class="s-step" data-k="hero"><div class="s-top"><span class="s-mark">測深 <i>Fathom</i><small>市場壓力監測</small></span><nav><a href="#s-time">過去 120 天</a><a href="#s-tw">台股</a><a href="#s-us">美股</a><a href="#full">全部市場</a><a href="#ans">對答案</a></nav></div>
 <h2 class="s-h1" id="h1"><span>讀取中</span></h2><div class="s-ld"><p><span id="lead"></span><small id="date"></small></p><div class="s-big"><b class="s-n" id="big">—</b><span id="bigt"></span></div></div></div>
 <div class="s-step" data-k="time" id="s-time"><div class="s-pan"><h2>誰先沉下去？</h2><p>拖曳日期，看 <span id="cnt">各市場</span>怎麼一個一個往下沉。海裡那層細線是 −10%，低於它就是壓力區。</p><ul class="s-row"><li><b class="s-n" id="rd">—</b><span id="rds"></span></li><li><b class="s-n" id="rc">—</b><span>個市場在壓力區</span></li></ul>
 <div class="s-sc" id="rg"><button type="button" aria-label="播放"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M5 3l12 7-12 7z"/></svg></button><input type="range" min="0" step="1" aria-label="交易日"></div></div></div>
@@ -126,7 +127,7 @@ details.yr table{max-width:420px}
 <header class="band top" id="full">
 <div class="wrap">
   <div class="meta-row">
-    <span><b>恐懼面板</b></span>
+    <span><b>測深 Fathom</b></span>
     <span class="num" id="dd">讀取中…</span>
     <span class="sp"></span>
     <a class="chip" id="sp" style="display:none" href="#"></a>
