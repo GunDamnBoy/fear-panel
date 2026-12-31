@@ -223,9 +223,9 @@ table{{width:100%;border-collapse:collapse;font-size:10.5pt}}th{{font-size:9pt;c
 .rg{{position:relative;height:3mm;background:{SOFT};min-width:44mm}}.rg i{{position:absolute;top:0;bottom:0}}.rg u{{position:absolute;left:50%;top:-1mm;bottom:-1mm;width:1px;background:{MUTE}}}.rg b{{position:absolute;top:.5mm;width:2mm;height:2mm;margin-left:-1mm;border-radius:50%;background:{INK}}}
 .cap{{font-size:9pt;color:{MUTE};margin:1mm 0 0}}.ft{{position:absolute;left:15mm;right:15mm;bottom:8mm;font-size:8.5pt;color:{MUTE};display:flex;justify-content:space-between;border-top:1px solid {LINE};padding-top:2mm}}"""
     foot = lambda n: f'<div class="ft"><span>資料：Yahoo Finance 指數收盤價，截至 {data_date:%Y-%m-%d}。僅供參考，不是投資建議。</span><span>{n} / 3</span></div>'
-    rh = f'<div class="rh"><span>恐懼面板{"加刊" if sp else "月報"}</span><span>{sp["date"] if sp else title}</span></div>'
-    doc = f"""<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>恐懼面板月報 {title}</title><style>{css}</style><body>
-<div class="p"><div class="hd"><small>恐懼面板月報　{title}　台股與美股</small><h1>{head}</h1></div>
+    rh = f'<div class="rh"><span>測深{"加刊" if sp else "月報"}</span><span>{sp["date"] if sp else title}</span></div>'
+    doc = f"""<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>測深月報 {title}</title><style>{css}</style><body>
+<div class="p"><div class="hd"><small>測深月報　{title}　台股與美股</small><h1>{head}</h1></div>
 <h2>三個看法</h2><ol>{views}</ol>
 <h2>關鍵數字</h2><table><thead><tr><th></th><th class="n">台股</th><th class="n">美股</th></tr></thead><tbody>{key}</tbody></table>
 <p class="cap">小字是換算後的指數點位。日數都是交易日。等風險部位：美股放 100 元時，震盪比較接近的金額。</p>
@@ -239,8 +239,8 @@ table{{width:100%;border-collapse:collapse;font-size:10.5pt}}th{{font-size:9pt;c
 <div class="box"><b>使用限制</b><ul><li>模型只在壓力日（距一年高點跌 10% 以上）驗證過。其他時候僅供參考。</li><li>模型描述範圍，不判斷底部，也不是買賣訊號。</li><li>對答案是回放，模型設計時看過這段歷史，成績會偏好。</li></ul></div>{foot(3)}</div></body></html>"""
 
     if sp:
-        doc = f"""<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>恐懼面板加刊 {sp['date']}</title><style>{css}</style><body>
-<div class="p s"><div class="hd"><small>恐懼面板加刊　{sp['date']}　台股與美股</small><h1>{sp['title']}</h1></div>
+        doc = f"""<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>測深加刊 {sp['date']}</title><style>{css}</style><body>
+<div class="p s"><div class="hd"><small>測深加刊　{sp['date']}　台股與美股</small><h1>{sp['title']}</h1></div>
 <h2>為什麼出這份加刊</h2>{sp['why']}
 <h2>三個看法</h2><ol>{views}</ol>
 <h2>關鍵數字</h2><table class="k"><thead><tr><th></th><th class="n">台股</th><th class="n">美股</th></tr></thead><tbody>{key}</tbody></table>
