@@ -213,7 +213,7 @@ details.yr table{max-width:420px}
 <script>
 function E(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function f(v,d){return v==null?"—":Number(v).toFixed(d==null?1:d);}
-function pc(v){return v==null?"—":(v>0?"+":"")+Number(v).toFixed(1)+"%";}
+function pc(v){return v==null?"—":(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(1)+"%";}
 function spark(a){
   if(!a||a.length<2) return "";
   var lo=Math.min(-12,Math.min.apply(null,a)), W=300,H=64;
